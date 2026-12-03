@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RekapRevit SMP — Pengelola Dana Revitalisasi SMP TA 2026</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230e6b5c'/%3E%3Cpath d='M6 18V9l6-4 6 4v9h-4v-5h-4v5z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://fastly.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+:root{
+  --bg:#f2f6f4; --surface:#ffffff; --ink:#1d2b28; --muted:#5b706a; --line:#dce5e1;
+  --primary:#0e6b5c; --primary-d:#0a4f45; --primary-l:#e2f1ee;
+  --amber:#b45309; --amber-l:#fdf2e2; --red:#b42318; --red-l:#fde8e6; --green:#15803d; --green-l:#e7f5ec;
+  --sidebar:#0b3f38; --sidebar-ink:#cfe4df; --radius:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55}
+.num{font-variant-numeric:tabular-nums}
+.app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+/* ---------- Sidebar ---------- */
+aside{background:var(--sidebar);color:var(--sidebar-ink);padding:18px 12px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;gap:10px;align-items:center;padding:6px 10px 14px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:10px}
+.brand .logo{width:38px;height:38px;flex:0 0 38px;border-radius:10px;background:#fff;display:grid;place-items:center}
+.brand b{color:#fff;font-size:15px;display:block;line-height:1.25}
+.brand small{font-size:11px;color:#9fc6bd}
+.navbtn{display:flex;align-items:center;gap:11px;width:100%;padding:10px 12px;border:0;background:transparent;color:var(--sidebar-ink);border-radius:10px;font:inherit;font-size:13.5px;cursor:pointer;text-align:left}
+.navbtn svg{width:18px;height:18px;flex:0 0 18px;stroke:currentColor;fill:none;stroke-width:1.8}
+.navbtn:hover{background:rgba(255,255,255,.08)}
+.navbtn.active{background:#fff;color:var(--primary-d);font-weight:600}
+.side-foot{margin-top:auto;font-size:11px;color:#8fb8b0;padding:10px 12px;border-top:1px solid rgba(255,255,255,.12)}
+/* ---------- Main ---------- */
+.wrap{display:flex;flex-direction:column;min-width:0}
+header.topbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:12px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header.topbar h1{font-size:17px;margin:0;font-weight:700}
+header.topbar .sub{font-size:12px;color:var(--muted)}
+.topbar .spacer{flex:1}
+main{padding:22px;max-width:1280px;width:100%;margin:0 auto}
+/* ---------- Cards / grids ---------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.card h2 .hint{font-weight:400;font-size:12px;color:var(--muted)}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.kpi .lbl{font-size:12px;color:var(--muted);margin-bottom:6px}
+.kpi .val{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;word-break:break-word}
+.kpi .foot{font-size:11.5px;color:var(--muted);margin-top:5px}
+.kpi.accent{border-color:var(--primary);background:var(--primary-l)}
+.kpi.warn{border-color:#e8c38a;background:var(--amber-l)}
+/* ---------- Buttons ---------- */
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;border-radius:10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.btn:hover{border-color:var(--primary)}
+.btn.p{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.p:hover{background:var(--primary-d)}
+.btn.s{background:var(--primary-l);border-color:transparent;color:var(--primary-d)}
+.btn.d{background:#fff;border-color:#e3b7b2;color:var(--red)}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:8px}
+.tacts{display:flex;gap:6px;flex-wrap:wrap;white-space:nowrap}
+.tacts .btn.sm{padding:4px 9px}
+/* ---------- Tables ---------- */
+table.tbl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}
+.tbl th,.tbl td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;word-break:break-word}
+.tbl th{background:#f6faf8;color:var(--muted);font-weight:600;font-size:12px}
+.tbl tr:hover td{background:#fafcfb}
+.tbl .num{text-align:right}
+/* ---------- Forms ---------- */
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field.full{grid-column:1/-1}
+.field label{font-size:12px;font-weight:600;color:var(--muted)}
+.field input,.field select,.field textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);width:100%}
+.field textarea{resize:vertical;min-height:64px}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--primary-l);border-color:var(--primary)}
+/* ---------- Tags / misc ---------- */
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600}
+.tag.g{background:var(--green-l);color:var(--green)}
+.tag.a{background:var(--amber-l);color:var(--amber)}
+.tag.r{background:var(--red-l);color:var(--red)}
+.tag.b{background:var(--primary-l);color:var(--primary-d)}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.empty{padding:26px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--radius)}
+.chart{width:100%;height:260px}
+.chart-na{height:260px;display:grid;place-items:center;color:var(--muted);font-size:12.5px;border:1px dashed var(--line);border-radius:10px}
+/* timeline */
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:34px 1fr;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.tl .dot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--primary-l);color:var(--primary-d)}
+.tl li.done .dot{background:var(--green);color:#fff}
+.tl b{display:block}
+/* checklist */
+.chk{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff}
+.chk input{margin-top:3px}
+.chk .meta{font-size:11.5px;color:var(--muted)}
+.chk.done{background:var(--green-l);border-color:#bfe3cb}
+/* modal */
+#modal-root{position:fixed;inset:0;z-index:50;display:none}
+#modal-root.open{display:block}
+#modal-root .scrim{position:absolute;inset:0;background:rgba(15,35,31,.45)}
+.modal{position:relative;max-width:680px;margin:4vh auto;background:#fff;border-radius:14px;max-height:88vh;overflow-y:auto;padding:20px 22px}
+.modal h3{margin:0 0 14px;font-size:16px}
+.modal .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+/* toast */
+#toast-root{position:fixed;bottom:18px;right:18px;z-index:80;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.toast.ok{background:var(--green)}
+.toast.err{background:var(--red)}
+/* gallery */
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.gal figure{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.gal img{width:100%;height:120px;object-fit:cover;display:block}
+.gal figcaption{padding:8px 10px;font-size:11.5px}
+.bukti-mini{width:34px;height:34px;object-fit:cover;border-radius:6px;border:1px solid var(--line);vertical-align:middle;margin-left:5px}
+.bukti-big{width:132px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
+.loading-note{padding:34px;text-align:center;color:var(--muted)}
+/* progress bar */
+.pbar{height:9px;border-radius:99px;background:#e6eeea;overflow:hidden}
+.pbar>i{display:block;height:100%;background:var(--primary);border-radius:99px}
+/* print */
+#print-area{display:none}
+@media print{
+  aside,header.topbar,#toast-root,.no-print{display:none!important}
+  .app{grid-template-columns:1fr}
+  main{display:none!important}
+  #print-area{display:block}
+  body{background:#fff}
+  .card{break-inside:avoid;border-color:#bbb}
+}
+/* buku keuangan resmi */
+.booktabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.btab{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;border-radius:10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.btab:hover{border-color:var(--primary)}
+.btab.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.bookhead{display:grid;grid-template-columns:1fr 1fr;gap:5px 26px;font-size:12.5px;margin:4px 0 12px;padding:10px 12px;background:#f6faf8;border:1px solid var(--line);border-radius:10px}
+.bookhead b{font-weight:600}
+.btable{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:8px}
+.btable th,.btable td{border:1px solid #b9cbc5;padding:6px 8px;vertical-align:top;word-break:break-word}
+.btable th{background:#f2f7f5;text-align:left;white-space:nowrap}
+.btable td.num,.btable th.num{text-align:right;white-space:nowrap}
+.btable th:first-child,.btable td:first-child{white-space:nowrap;text-align:center}
+.sigrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;font-size:12.5px;margin-top:26px}
+.sigrow .cell{text-align:center}
+.sigrow .space{height:54px}
+@media(max-width:920px){
+  .app{grid-template-columns:1fr}
+  aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;overflow-x:auto}
+  .brand{width:100%}
+  .navbtn{width:auto;flex:1 1 auto;white-space:nowrap}
+  .g4,.g3{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+  .g4,.g3,.g2,.form-grid{grid-template-columns:1fr}
+  main{padding:14px}
+  header.topbar{padding:10px 14px;gap:8px}
+  header.topbar h1{font-size:15px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="sidebar"></aside>
+  <div class="wrap">
+    <header class="topbar">
+      <div>
+        <h1 id="tb-title">Ringkasan</h1>
+        <div class="sub" id="tb-sub">Pengelolaan Bantuan Revitalisasi SMP TA 2026</div>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn sm" id="btn-refresh-top" title="Tarik data terbaru dari Google Sheets" onclick="refreshFromServer(true)">Muat ulang</button>
+      <button class="btn sm" id="btn-export-top" title="Cadangkan data (JSON)">Cadangkan</button>
+    </header>
+    <main id="view"></main>
+  </div>
+</div>
+<div id="modal-root"><div class="scrim" onclick="closeModal()"></div><div class="modal" id="modal-box"></div></div>
+<div id="toast-root"></div>
+<div id="print-area"></div>
+
+<script>
+/* ============================================================
+   RekapRevit SMP — Aplikasi Pengelolaan Bantuan Pemerintah
+   Program Revitalisasi Satuan Pendidikan SMP TA 2026
+   Acuan: Panduan Pelaksanaan Banper Revitalisasi SMP TA 2026
+   (Kepdirjen PAUD Dikdasmen No. 35 Tahun 2026)
+   ============================================================ */
+
+/* ---------- Konstanta aturan resmi ---------- */
+const COST_TABLE = [[50000000,2.49,3.07,3.61],[75000000,2.49,3.07,3.61],[100000000,2.49,3.07,3.61],[125000000,2.49,3.07,3.61],[150000000,2.49,3.07,3.61],[175000000,2.49,3.07,3.61],[200000000,2.49,3.07,3.61],[225000000,2.49,3.07,3.61],[250000000,2.49,3.07,3.61],[275000000,2.45,3.0,3.51],[300000000,2.4,2.94,3.41],[325000000,2.36,2.88,3.31],[350000000,2.32,2.81,3.21],[375000000,2.28,2.75,3.1],[400000000,2.24,2.68,3.0],[425000000,2.19,2.62,2.9],[450000000,2.15,2.55,2.8],[475000000,2.11,2.49,2.69],[500000000,2.07,2.43,2.59],[525000000,2.05,2.4,2.55],[550000000,2.03,2.37,2.51],[575000000,2.01,2.35,2.47],[600000000,1.99,2.32,2.42],[625000000,1.98,2.3,2.38],[650000000,1.96,2.27,2.34],[675000000,1.94,2.24,2.3],[700000000,1.92,2.22,2.25],[725000000,1.9,2.19,2.21],[750000000,1.89,2.17,2.17],[775000000,1.87,2.14,2.13],[800000000,1.85,2.12,2.09],[825000000,1.83,2.09,2.04],[850000000,1.81,2.06,2.0],[875000000,1.79,2.04,1.96],[900000000,1.78,2.01,1.92],[925000000,1.76,1.99,1.88],[950000000,1.74,1.96,1.83],[975000000,1.72,1.94,1.79],[1000000000,1.7,1.91,1.75],[1025000000,1.7,1.91,1.74],[1050000000,1.69,1.9,1.73],[1075000000,1.69,1.89,1.72],[1100000000,1.68,1.89,1.71],[1125000000,1.68,1.88,1.7],[1150000000,1.67,1.88,1.68],[1175000000,1.67,1.87,1.67],[1200000000,1.66,1.86,1.66],[1225000000,1.66,1.86,1.65],[1250000000,1.65,1.85,1.64],[1275000000,1.65,1.85,1.63],[1300000000,1.64,1.84,1.62],[1325000000,1.63,1.83,1.61],[1350000000,1.63,1.83,1.6],[1375000000,1.63,1.82,1.58],[1400000000,1.62,1.82,1.57],[1425000000,1.61,1.81,1.56],[1450000000,1.61,1.8,1.55],[1475000000,1.6,1.8,1.54],[1500000000,1.6,1.79,1.53],[1525000000,1.59,1.79,1.52],[1550000000,1.59,1.78,1.51],[1575000000,1.58,1.78,1.5],[1600000000,1.58,1.77,1.49],[1625000000,1.57,1.76,1.48],[1650000000,1.57,1.76,1.46],[1675000000,1.56,1.75,1.45],[1700000000,1.56,1.75,1.44],[1725000000,1.55,1.74,1.43],[1750000000,1.55,1.73,1.42],[1775000000,1.54,1.73,1.41],[1800000000,1.54,1.72,1.4],[1825000000,1.53,1.72,1.39],[1850000000,1.52,1.71,1.38],[1875000000,1.52,1.71,1.36],[1900000000,1.52,1.7,1.35],[1925000000,1.51,1.69,1.34],[1950000000,1.5,1.69,1.33],[1975000000,1.5,1.68,1.32],[2000000000,1.49,1.68,1.31],[2025000000,1.49,1.67,1.3],[2050000000,1.48,1.67,1.29],[2075000000,1.48,1.66,1.28],[2100000000,1.47,1.65,1.26],[2125000000,1.47,1.65,1.25],[2150000000,1.46,1.64,1.24],[2175000000,1.46,1.64,1.23],[2200000000,1.45,1.63,1.22],[2225000000,1.45,1.62,1.21],[2250000000,1.44,1.62,1.2],[2275000000,1.44,1.61,1.19],[2300000000,1.43,1.61,1.18],[2325000000,1.43,1.6,1.17],[2350000000,1.42,1.59,1.16],[2375000000,1.41,1.59,1.14],[2400000000,1.41,1.58,1.13],[2425000000,1.4,1.58,1.12],[2450000000,1.4,1.57,1.11],[2475000000,1.39,1.56,1.1],[2500000000,1.39,1.56,1.09],[2525000000,1.38,1.56,1.08],[2550000000,1.38,1.55,1.08],[2575000000,1.38,1.55,1.07],[2600000000,1.37,1.55,1.06],[2625000000,1.37,1.54,1.06],[2650000000,1.36,1.54,1.05],[2675000000,1.36,1.54,1.05],[2700000000,1.35,1.53,1.04],[2725000000,1.35,1.53,1.04],[2750000000,1.34,1.53,1.03],[2775000000,1.34,1.53,1.02],[2800000000,1.33,1.52,1.02],[2825000000,1.33,1.52,1.01],[2850000000,1.32,1.52,1.01],[2875000000,1.32,1.51,1.0],[2900000000,1.31,1.51,0.99],[2925000000,1.31,1.51,0.99],[2950000000,1.3,1.5,0.98],[2975000000,1.3,1.5,0.98],[3000000000,1.29,1.5,0.97]]; // [fisik, %rencana, %pengawasan, %pengelolaan]
+
+const PBJ_RULES = [
+  {max:10000000, doc:'Nota pembelian / nota pembayaran', mode:'Pembelian langsung', minVendors:1},
+  {max:50000000, doc:'Kuitansi bermeterai (jika ≥ Rp5.000.000)', mode:'Pemilihan penyedia', minVendors:1},
+  {max:Infinity, doc:'Surat Perintah Kerja (SPK)', mode:'SPK', minVendors:3}
+];
+const PBJ_VENDOR_RULES = [
+  {max:50000000, min:1, note:'Nilai s.d. Rp50.000.000 — P2SP dapat memilih langsung penyedia hasil evaluasi / negosiasi.'},
+  {max:200000000, min:2, note:'Atas Rp50.000.000 s.d. Rp200.000.000 — minimal 2 calon penyedia (harga, kualitas, ketersediaan).'},
+  {max:Infinity, min:3, note:'Di atas Rp200.000.000 — minimal 3 calon penyedia (jika terbatas 2 atau 1, lakukan negosiasi harga).'}
+];
+const TAX_RULES = [
+  {kind:'pph22', name:'PPh Pasal 22', rate:1.5, base:'harga beli (tidak termasuk PPN)', scope:'SMP Negeri (instansi pemerintah) belanja barang di luar SIPLah; pembelian barang tidak dipungut bila maksimal Rp2.000.000 per faktur (tidak dipecah).'},
+  {kind:'pph42', name:'PPh Pasal 4(2) — Pengawas/Perencana', rate:3.5, base:'honor perencana/pengawas (3,5% bila bersertifikat SKA; 6% tanpa SKA)', scope:'Pembayaran jasa perencana dan pengawas konstruksi.'},
+  {kind:'pph23', name:'PPh Pasal 23', rate:2.0, base:'nilai pembayaran jasa/sewa', scope:'Pembayaran jasa/sewa di luar kriteria PPh 4(2).'},
+  {kind:'ppn', name:'PPN', rate:11.0, base:'harga pembelian', scope:'SMP Negeri wajib memungut PPN 11% atas transaksi dengan PKP maupun non-PKP.'},
+  {kind:'pph21', name:'PPh Pasal 21 (honor panitia/upah)', rate:0, base:'honor: PNS Gol IV 15%, Gol III 5%, Gol II 0%; non-PNS 5% × 50% = 2,5%', scope:'Bendahara pemerintah memotong honor panitia; upah harian bebas PPh maksimal Rp450.000/hari, kumulatif maksimal Rp4.500.000 dalam 22 hari kerja/bulan.'},
+  {kind:'materai', name:'Bea Meterai', rate:0, base:'Rp10.000 per dokumen', scope:'Kuitansi/bukti pembayaran senilai ≥ Rp5.000.000 wajib dibubuhi meterai Rp10.000; di bawah itu tidak perlu.'}
+];
+const DOC_TPL = [
+  {code:'D2', name:'Gambar perencanaan sesuai menu (denah, tampak, potongan)', cat:'persyaratan'},
+  {code:'D3', name:'Rencana Anggaran Biaya (RAB)', cat:'persyaratan'},
+  {code:'D4', name:'Rencana Penggunaan Dana (RPD)', cat:'persyaratan'},
+  {code:'D5', name:'Rencana Kerja dan Syarat-syarat (RKS)', cat:'persyaratan'},
+  {code:'D6', name:'Jadwal pelaksanaan kurva S', cat:'persyaratan'},
+  {code:'D7', name:'SK Pembentukan P2SP + BA pemilihan panitia', cat:'persyaratan'},
+  {code:'D8', name:'SPTJM Kepala Sekolah', cat:'persyaratan'},
+  {code:'PBJ-1', name:'Dokumen perencanaan PBJ satuan pendidikan', cat:'pelaksanaan'},
+  {code:'PBJ-2', name:'Dokumen hasil perbandingan harga (min. calon sesuai aturan)', cat:'pelaksanaan'},
+  {code:'PBJ-3', name:'Dokumen hasil negosiasi harga', cat:'pelaksanaan'},
+  {code:'PBJ-4', name:'Surat pemesanan / nota / kuitansi / SPK', cat:'pelaksanaan'},
+  {code:'PBJ-5', name:'Surat hasil pemeriksaan barang/jasa diterima', cat:'pelaksanaan'},
+  {code:'PBJ-6', name:'Berita Acara Serah Terima pengadaan barang/jasa', cat:'pelaksanaan'},
+  {code:'R12', name:'Berita Acara Revisi Pekerjaan (bila ada perubahan volume/biaya)', cat:'pelaksanaan'},
+  {code:'L-T1', name:'Kuitansi bukti penerimaan Dana Tahap I', cat:'laporan'},
+  {code:'D13', name:'Kuitansi bukti penerimaan Dana Tahap II', cat:'laporan'},
+  {code:'D14', name:'Laporan Kemajuan Pekerjaan minimal 50% + foto', cat:'laporan'},
+  {code:'D18', name:'BAST Pekerjaan (diteruskan ke PPK)', cat:'laporan'},
+  {code:'D19', name:'BAST Aset (negeri ke Dinas Pendidikan; swasta ke Yayasan)', cat:'laporan'},
+  {code:'SETOR', name:'Bukti setor sisa dana / bunga giro ke kas negara (NTPN / SIMPONI)', cat:'laporan'},
+  {code:'FOTO', name:'Dokumentasi foto/video: sebelum, progres mingguan, akhir', cat:'laporan'}
+];
+const ROLES = [
+  {id:'pj', name:'Penanggung Jawab (Kepala Sekolah)', duties:'Menetapkan P2SP; menandatangani PKS; rekening bersama bendahara; mengontrol pelaksanaan; menandatangani BAST.'},
+  {id:'ketua', name:'Ketua P2SP', duties:'Memimpin kegiatan; koordinasi tim teknis; memilih tenaga kerja bersama kepala pelaksana; menyusun laporan hasil pekerjaan.'},
+  {id:'sekretaris', name:'Sekretaris merangkap Logistik', duties:'Papan nama/informasi; menyusun BAST; dokumentasi berkas & foto; administrasi/surat-menyurat; survei harga; catat barang masuk/pakai.'},
+  {id:'bendahara', name:'Bendahara', duties:'Pengelolaan keuangan; rekening bersama kepala sekolah; catat penerimaan & pengeluaran; pembayaran atas persetujuan PJ; pembukuan; setor sisa dana; administrasi pertanggungjawaban.'},
+  {id:'kepel', name:'Kepala Pelaksana', duties:'Memilih tenaga kerja; mengajukan kebutuhan material; melaksanakan pekerjaan sesuai dokumen rencana; lapor progres mingguan bersama pengawas.'},
+  {id:'keamanan', name:'Keamanan', duties:'Menjaga ketertiban dan keamanan lokasi pekerjaan; melaporkan kondisi lapangan.'},
+  {id:'perencana', name:'Tim Teknis — Perencana', duties:'Estimasi teknis/biaya; gambar perencanaan dan as-built drawing; bantu penyusunan RAB/RKS.'},
+  {id:'pengawas', name:'Tim Teknis — Pengawas', duties:'Pengawasan mutu kemajuan; memeriksa laporan sebelum serah terima; menghitung progres mingguan.'}
+];
+
+/* Nama basis data di Drive akun pemilik (harus sama dengan SS_NAME di Code.gs) */
+const SS_NAME_LABEL='RekapRevit SMP TA 2026 - Data Pembukuan';
+const FOLDER_LABEL='RekapRevit SMP TA 2026 - Arsip';
+/* ID Spreadsheet yang diharapkan (harus sama dengan FIXED_SPREADSHEET_ID di Code.gs).
+   Dipakai hanya untuk diagnosis di menu Pengaturan. */
+const EXPECTED_SS_ID='1KKSbiDmRCo4kDKchEAeio3PFmG6DDGcl7HCicz2gWpM';
+/* Harus sama dengan APP_VERSION di Code.gs. Dipakai mendeteksi deployment
+   yang masih menyajikan kode lama (tanpa terbit New version). */
+const APP_VERSION='2026.12.03-1';
+
+/* ---------- State (sinkron otomatis ke Google Sheets & Drive via Apps Script) ---------- */
+function defaultState(){
+  return {
+    meta:{schoolName:'',npsn:'',address:'',desa:'',kecamatan:'',regency:'',province:'',skNo:'',skDate:'',pksNo:'',pksDate:'',totalGrant:0,bank:'',bankBranch:'',accountNo:'',accountName:'',tranche1Date:'',tranche1Amount:0,tranche2Date:'',tranche2Amount:0,workStartDate:'',workDays:0,finishDate:'',principalName:'',principalNip:''},
+    p2sp:[], rab:[], tx:[], procurement:[], tax:[], docs:DOC_TPL.map(d=>({...d,id:d.code,done:false,fileName:'',date:'',note:''})), photos:[], progress:[], recon:{}, closed:{}
+  };
+}
+let S=defaultState();
+/* Seragamkan tanggal ke yyyy-MM-dd (waktu lokal, tanpa geseran zona waktu)
+   agar <input type="date"> tidak menolak nilai lama berupa teks tanggal. */
+function toISODate(v){
+  if(v==null||v==='') return '';
+  const s=String(v);
+  if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0,10);
+  const d=new Date(s);
+  if(isNaN(d.getTime())) return s;
+  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+  return y+'-'+m+'-'+day;
+}
+function normalizeState(){
+  let changed=false;
+  if(!S||typeof S!=='object') S=defaultState();
+  if(!S.meta||typeof S.meta!=='object') S.meta=defaultState().meta;
+  ['p2sp','rab','tx','procurement','tax','photos','progress'].forEach(k=>{ if(!Array.isArray(S[k])) S[k]=[]; });
+  ['desa','kecamatan'].forEach(k=>{ if(S.meta[k]==null) S.meta[k]=''; });
+  if(!Array.isArray(S.docs)||!S.docs.length) S.docs=DOC_TPL.map(d=>({...d,id:d.code,done:false,fileName:'',date:'',note:''}));
+  S.tx.forEach(t=>{
+    if(t.noBukti==null) t.noBukti=t.docName||'';
+    /* Migrasi data lama: baris penarikan/penyetoran kas yang belum ditandai mutasi
+       dikenali dari arah (bank keluar / kas masuk) dan kata kunci uraian. */
+    if(!isMut(t)){
+      const d=String(t.desc||'').toLowerCase();
+      const looksMut=/tarik tunai|tarik kas|mutasi|penarikan kas|setor kas|setor ke bank|setor ke rekening/.test(d);
+      const canMut=(t.account==='bank'&&t.type==='out')||(t.account==='cash'&&t.type==='in')||(t.account==='cash'&&t.type==='out'&&/setor/.test(d));
+      if(looksMut&&canMut){ t.mutasi=true; changed=true; }
+    }
+  });
+  const dateFix=(arr,key)=>{ (arr||[]).forEach(o=>{ const nv=toISODate(o[key]); if(nv!==o[key]){ o[key]=nv; changed=true; } }); };
+  dateFix(S.tx,'date'); dateFix(S.progress,'date'); dateFix(S.photos,'date'); dateFix(S.docs,'date');
+  Object.keys(S.closed||{}).forEach(k=>{ const nv=toISODate(S.closed[k].date); if(nv!==S.closed[k].date){ S.closed[k].date=nv; changed=true; } });
+  if(!S.recon||typeof S.recon!=='object') S.recon={};
+  if(!S.closed||typeof S.closed!=='object') S.closed={};
+  return changed;
+}
+/* serverReady=true hanya setelah loadState sukses. Selama belum, tidak ada
+   perubahan yang ditulis otomatis ke Spreadsheet — mencegah data kosong
+   menimpa data lama saat deployment bermasalah. */
+let serverReady=false;
+/* dirty=true selama perubahan lokal belum dikonfirmasi tersimpan server.
+   Sinkronisasi diam antar-perangkat ditunda sampai false agar tidak
+   menimpa isi yang sedang dicatat di perangkat ini. */
+let dirty=false;
+/* style: 'error' (merah, koneksi/gagal) atau 'warn' (kuning, data lokal
+   masih aman menunggu sinkron). */
+function serverBanner(msg, retry, style){
+  let b=$('#server-error');
+  if(!msg){ if(b) b.remove(); return; }
+  if(!b){
+    b=document.createElement('div'); b.id='server-error';
+    b.style.cssText='position:sticky;top:0;z-index:80;color:#fff;padding:10px 16px;font-size:13px;line-height:1.6';
+    document.body.prepend(b);
+  }
+  b.style.background=(style==='warn')?'#8a5a17':'#7f1d1d';
+  b.innerHTML='';
+  const tx=document.createElement('div'); tx.textContent=msg; b.appendChild(tx);
+  if(retry){
+    const btn=document.createElement('button');
+    btn.textContent='Coba muat ulang data';
+    btn.style.cssText='margin-top:8px;background:#fff;color:'+(style==='warn'?'#8a5a17':'#7f1d1d')+';border:0;border-radius:8px;padding:6px 12px;font-weight:700;font:inherit;cursor:pointer';
+    btn.onclick=()=>{ boot(); };
+    b.appendChild(btn);
+  }
+}
+/* Deteksi state kosong di sisi klien (cerminan fungsi stateIsBlank_ di Code.gs).
+   State kosong tidak pernah dikirim lewat simpanan biasa/flush otomatis. */
+function stateBlank(st){
+  const m=(st&&st.meta)||{};
+  const metaFilled=Object.keys(m).some(function(k){ const v=m[k]; return v!==''&&v!=null&&Number(v)!==0; });
+  if(metaFilled) return false;
+  if((st.docs||[]).some(d=>d&&(d.done||d.fileName||d.date||d.note))) return false;
+  if(Object.keys(st.recon||{}).some(k=>Number((st.recon[k]||{}).statement||0)!==0)) return false;
+  if(Object.keys(st.closed||{}).length) return false;
+  return ['p2sp','rab','tx','procurement','tax','photos','progress'].every(function(k){ return !(st[k]&&st[k].length); });
+}
+/* Jumlah isi data kasar (baris + identitas terisi). Dipakai agar
+   penyegaran otomatis tidak menimpa data lokal yang belum terbaca server. */
+function dataSize(st){
+  st=st||{}; let n=0;
+  /* docs tidak dihitung: tab Dokumen selalu berisi baris cetak bawaan,
+     sehingga tidak boleh membuat state kosong terlihat "berisi". */
+  ['p2sp','rab','tx','procurement','tax','photos','progress'].forEach(k=>{ n+=Array.isArray(st[k])?st[k].length:0; });
+  const m=st.meta||{};
+  n+=Object.keys(m).filter(k=>m[k]!==''&&m[k]!=null&&Number(m[k])!==0).length;
+  return n;
+}
+/* Cadangan singkat di penyimpanan browser: isi yang belum sempat terkirim
+   ke Sheets tidak langsung hilang saat koneksi server bermasalah. Ini
+   hanya bantuan sementara; Google Sheets tetap basis data utama. */
+let cacheTimer=null;
+function cacheLocal(){
+  if(stateBlank(S)) return;
+  clearTimeout(cacheTimer);
+  cacheTimer=setTimeout(()=>{ try{ localStorage.setItem('REKAPREVIT_CACHE', JSON.stringify(S)); }catch(e){} },800);
+}
+function readCache(){ try{ const raw=localStorage.getItem('REKAPREVIT_CACHE'); return raw?JSON.parse(raw):null; }catch(e){ return null; } }
+
+/* ============================================================
+   Mode BACA cadangan langsung dari Spreadsheet publik (gviz JSON).
+   Dipakai bila layanan google.script.run (tulis server) belum normal
+   di perangkat/akun tertentu, sehingga data tetap KELIHATAN sesuai
+   Sheets. Pengisian/ubah tetap harus lewat server (banner akan
+   menjelaskan). Tidak ada tempel ID di sisi pengguna; ID tetap memakai
+   EXPECTED_SS_ID.
+   ============================================================ */
+const FALLBACK_META_NUMERIC={totalGrant:1,tranche1Amount:1,tranche2Amount:1,workDays:1,sisaSetor:1,bungaGiro:1};
+/* Sel baca lewat posisi kolom (urutan sama dengan SCHEMA di Code.gs),
+   karena beberapa tab di gviz menampilkan label header kosong/menyatu. */
+function gvizCell(c){
+  if(!c) return '';
+  if(c.v!=null){
+    if(typeof c.v==='number'||typeof c.v==='boolean') return c.v;
+    return c.f!=null?c.f:c.v;
+  }
+  return c.f!=null?c.f:'';
+}
+function gvizPos(resp, fields, headerKey){
+  const rows=(resp&&resp.table&&resp.table.rows)||[];
+  return rows.map(row=>{
+    const o={}; fields.forEach((f,i)=>{ o[f]=gvizCell(row.c&&row.c[i]); });
+    return o;
+  }).filter(r=>!(headerKey && String(r[headerKey])===headerKey));
+}
+const fNum=v=>{ const n=parseFloat(String(v==null?'':v).replace(/[^\d.-]/g,'')); return isNaN(n)?0:n; };
+const fBool=v=>v===true||v==='TRUE'||v==='true'||Number(v)===1;
+function fDate(v){
+  if(v==null||v===''||typeof v==='number') return '';
+  const s=String(v);
+  const m=s.match(/Date\((\d+),(\d+),(\d+)/);
+  if(m){ return m[1]+'-'+String(+m[2]+1).padStart(2,'0')+'-'+String(+m[3]).padStart(2,'0'); }
+  if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0,10);
+  const dt=new Date(s);
+  if(!isNaN(dt.getTime())){ return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'); }
+  return s;
+}
+function gvizLoad(tab){
+  return new Promise(res=>{
+    let done=false;
+    const finish=v=>{ if(done) return; done=true; s.remove(); res(v); };
+    const s=document.createElement('script');
+    window.google=window.google||{}; window.google.visualization=window.google.visualization||{};
+    window.google.visualization.Query={ setResponse:r=>finish(r) };
+    s.onerror=()=>finish(null);
+    s.src='https://docs.google.com/spreadsheets/d/'+EXPECTED_SS_ID+'/gviz/tq?tqx=out:json&sheet='+encodeURIComponent(tab);
+    document.head.appendChild(s);
+    setTimeout(()=>finish(null),9000);
+  });
+}
+async function loadPublicSheets(){
+  const [metaR,p2spR,rabR,txR,pengR,taxR,docR,progR,fotoR]=await Promise.all([
+    gvizLoad('Meta'),gvizLoad('P2SP'),gvizLoad('RAB'),gvizLoad('Transaksi'),
+    gvizLoad('Pengadaan'),gvizLoad('Pajak'),gvizLoad('Dokumen'),gvizLoad('Progres'),gvizLoad('Foto')
+  ]);
+  const st=defaultState();
+  gvizPos(metaR,['key','value'],'key').forEach(r=>{
+    if(!r.key) return;
+    st.meta[r.key]=FALLBACK_META_NUMERIC[r.key]?fNum(r.value):String(r.value==null?'':r.value);
+  });
+  ['skDate','pksDate','tranche1Date','tranche2Date','workStartDate','finishDate'].forEach(k=>{ if(st.meta[k]) st.meta[k]=fDate(st.meta[k]); });
+  st.p2sp=gvizPos(p2spR,['id','role','name','nip','phone','note'],'id');
+  st.rab=gvizPos(rabR,['id','component','item','unit','qty','unitPrice'],'id').map(r=>({...r,qty:fNum(r.qty),unitPrice:fNum(r.unitPrice)}));
+  st.tx=gvizPos(txR,['id','date','account','type','tranche','category','mutasi','pairId','noBukti','party','amount','desc','note','buktiFileId','buktiFileName','buktiFileUrl','buktiThumb'],'id')
+    .map(r=>({...r,date:fDate(r.date),mutasi:fBool(r.mutasi),amount:fNum(r.amount),docName:r.noBukti}));
+  st.procurement=gvizPos(pengR,['id','date','method','vendor','item','amount','quotes','note','doc_plan','doc_comparison','doc_nego','doc_order','doc_inspection','doc_ba','doc_payment'],'id')
+    .map(r=>({...r,date:fDate(r.date),amount:fNum(r.amount),quotes:fNum(r.quotes),docs:{plan:fBool(r.doc_plan),comparison:fBool(r.doc_comparison),nego:fBool(r.doc_nego),order:fBool(r.doc_order),inspection:fBool(r.doc_inspection),ba:fBool(r.doc_ba),payment:fBool(r.doc_payment)}}));
+  st.tax=gvizPos(taxR,['id','kind','label','base','rate','amount','status','ebilling','ntpn','payDate','note'],'id')
+    .map(r=>({...r,base:fNum(r.base),rate:fNum(r.rate),amount:fNum(r.amount),payDate:fDate(r.payDate)}));
+  st.progress=gvizPos(progR,['id','week','date','target','actual','note'],'id')
+    .map(r=>({...r,week:fNum(r.week),date:fDate(r.date),target:fNum(r.target),actual:fNum(r.actual)}));
+  st.photos=gvizPos(fotoR,['id','phase','week','date','title','note','fileId','fileName','fileUrl','thumbUrl'],'id')
+    .map(r=>({...r,date:fDate(r.date)}));
+  st.docs=gvizPos(docR,['code','name','cat','done','fileName','date','note'],'code')
+    .map(r=>({id:r.code,code:r.code,name:r.name||'',cat:r.cat||'',done:fBool(r.done),fileName:r.fileName||'',date:fDate(r.date),note:r.note||''}));
+  const haveDoc={}; st.docs.forEach(d=>haveDoc[d.code]=true);
+  DOC_TPL.forEach(d=>{ if(!haveDoc[d.code]) st.docs.push({...d,id:d.code,done:false,fileName:'',date:'',note:''}); });
+  return st;
+}
+let fallbackTried=false;
+async function bootFallback(){
+  if(fallbackTried) return; fallbackTried=true;
+  let st=null;
+  try{ st=await loadPublicSheets(); }catch(e){ st=null; }
+  if(!st||dataSize(st)===0) return;
+  S=st; normalizeState();
+  serverReady=false; loadedFromServer=false;
+  route(); fetchLinks();
+  const el=$('#server-info');
+  if(el) el.innerHTML='Mode baca cadangan dari Spreadsheet publik (server tulis belum aktif di perangkat ini); pengisian/ubah menunggu deployment normal.';
+  serverBanner('Mode baca cadangan: data ditampilkan langsung dari Spreadsheet publik, tetapi perubahan belum tersimpan selama layanan server Apps Script belum normal. Perbaiki deployment (Execute as Me + Anyone + New version), lalu tekan "Muat ulang".',true,'warn');
+}
+/* true hanya setelah loadState sukses mengisi data dari Spreadsheet */
+let loadedFromServer=false;
+/* Kirim seluruh state ke Spreadsheet (fire-and-forget; Sheet jadi sumber data).
+   Mengembalikan true bila terkirim; bila false, banner menjelaskan kenapa —
+   pengguna tidak lagi mengira data tersimpan padahal tidak. */
+function persist(){
+  if(!window.google||!google.script||!google.script.run){
+    serverBanner('Layanan server tidak tersedia di halaman ini. Buka aplikasi lewat URL Web App deployment (…/exec) milik akun pemilik, bukan file HTML langsung, halaman editor, atau tautan uji lama. Tanpa koneksi ini, data tidak dapat ditulis ke Spreadsheet.',true,'error');
+    return false;
+  }
+  if(!serverReady){
+    serverBanner('Data belum terkirim ke Spreadsheet: basis data belum berhasil dimuat saat aplikasi dibuka. Isi di layar dipertahankan; perbaiki deployment lalu tekan "Coba muat ulang data".',true,'warn');
+    return false;
+  }
+  if(stateBlank(S)){ dirty=false; return false; }
+  google.script.run
+    .withSuccessHandler(r=>{ if(r&&r.ok===false){ dirty=true; if(r.reason==='blank-state-rejected') toast('Penulisan kosong ditolak server demi melindungi data lama.','err'); } else dirty=false; })
+    .withFailureHandler(err=>{ dirty=true; toast('Gagal menyimpan ke Spreadsheet: '+((err&&err.message)||err),'err'); })
+    .saveState(S);
+  return true;
+}
+/* save() menandai perubahan lokal lebih dulu (dirty) dan mencadangkan ke
+   penyimpanan browser, sehingga penyegaran otomatis tidak akan menimpa
+   isi yang belum berhasil terkirim ke Sheets. */
+function save(){ dirty=true; cacheLocal(); return persist(); }
+/* persistDone dipakai untuk operasi eksplisit: impor JSON dan pengosongan.
+   Operasi ini memakai forceClear:true agar boleh menulis ulang seluruh tab. */
+function persistDone(cb, opts){
+  if(!window.google||!google.script||!google.script.run){ serverBanner('Layanan server tidak tersedia; operasi tidak dapat disimpan.',false,'error'); if(cb)cb(); return; }
+  if(!serverReady){ serverBanner('Basis data belum siap; isi di layar dipertahankan, muat ulang setelah deployment normal.',false,'warn'); if(cb)cb(); return; }
+  dirty=true;
+  google.script.run
+    .withSuccessHandler(r=>{ if(r&&r.ok===false){ dirty=true; toast('Server menolak penulisan: '+((r&&r.message)||''),'err'); } else dirty=false; if(cb)cb(); })
+    .withFailureHandler(err=>{ dirty=true; toast('Gagal menyimpan: '+((err&&err.message)||err),'err'); if(cb)cb(); })
+    .saveState(S, opts||{});
+}
+
+/* ---------- Helpers ---------- */
+const $=s=>document.querySelector(s);
+const uid=()=> 'id'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const fmt=n=> (Math.round((n||0)*100)/100).toLocaleString('id-ID');
+const rp=n=> 'Rp '+fmt(n);
+const iso=s=> s||'';
+function fdate(s){ if(!s) return '—'; const d=new Date(s+'T00:00:00Z'); if(isNaN(d)) return s; return d.toLocaleDateString('id-ID',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'}); }
+function addDays(isoDate, days){ if(!isoDate) return ''; const d=new Date(isoDate+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+days); return d.toISOString().slice(0,10); }
+function toast(msg,type){ const t=document.createElement('div'); t.className='toast '+(type||''); t.textContent=msg; $('#toast-root').appendChild(t); setTimeout(()=>t.remove(),3200); }
+function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------- Modal ---------- */
+function openModal(title, bodyHTML, saveLabel, onSave){
+  $('#modal-box').innerHTML='<h3>'+esc(title)+'</h3><form id="mform">'+bodyHTML+'<div class="acts"><button type="button" class="btn" onclick="closeModal()">Batal</button><button type="submit" class="btn p">'+esc(saveLabel||'Simpan')+'</button></div></form>';
+  $('#modal-root').classList.add('open');
+  $('#mform').addEventListener('submit',e=>{ e.preventDefault(); const fd=new FormData(e.target); if(onSave && onSave(fd)===false) return; closeModal(); });
+}
+function closeModal(){ $('#modal-root').classList.remove('open'); $('#modal-box').innerHTML=''; }
+function fld(label, inner, full){ return '<div class="field'+(full?' full':'')+'"><label>'+label+'</label>'+inner+'</div>'; }
+function input(name,val,type,ph,full){ return fld(name,'<input name="'+name+'" type="'+(type||'text')+'" value="'+esc(val??'')+'" placeholder="'+esc(ph||'')+'">',full); }
+function sel(name,val,opts,full,label){ return fld(label||name,'<select name="'+name+'">'+opts.map(o=>'<option value="'+o.v+'"'+(String(o.v)===String(val)?' selected':'')+'>'+esc(o.t)+'</option>').join('')+'</select>',full); }
+
+/* ---------- Perhitungan keuangan ----------
+   Mutasi = pemindahan internal Buku Bank <-> Kas Tunai (tarik tunai / setor kas).
+   Mutasi TIDAK dihitung sebagai penerimaan maupun pengeluaran (belanja) BKU;
+   saldo Bank dan saldo Kas tetap dihitung penuh karena uangnya benar-benar berpindah. */
+function isMut(t){ return !!(t && (t.mutasi===true || t.mutasi==='TRUE' || t.mutasi==='true' || t.mutasi===1 || t.mutasi==='1')); }
+function txIn(){ return S.tx.filter(t=>!isMut(t)&&t.type==='in').reduce((a,t)=>a+Number(t.amount||0),0); }
+function txOut(){ return S.tx.filter(t=>!isMut(t)&&t.type==='out').reduce((a,t)=>a+Number(t.amount||0),0); }
+function saldoBank(){ return S.tx.filter(t=>t.account==='bank').reduce((a,t)=>a+(t.type==='in'?1:-1)*Number(t.amount||0),0); }
+function saldoCash(){ return S.tx.filter(t=>t.account==='cash').reduce((a,t)=>a+(t.type==='in'?1:-1)*Number(t.amount||0),0); }
+function rabTotals(){ const c={fisik:0,rencana:0,pengawasan:0,pengelolaan:0}; S.rab.forEach(r=>{c[r.component]=(c[r.component]||0)+Number(r.qty||0)*Number(r.unitPrice||0);}); return c; }
+function realisasiByComp(){ const c={fisik:0,rencana:0,pengawasan:0,pengelolaan:0,pajak:0,lainnya:0}; S.tx.filter(t=>!isMut(t)&&t.type==='out').forEach(t=>{c[t.category]=(c[t.category]||0)+Number(t.amount||0);}); return c; }
+function maxPercents(fisik){ if(!COST_TABLE.length) return null; let row=COST_TABLE[COST_TABLE.length-1]; for(const r of COST_TABLE){ if(r[0]>=fisik){row=r;break;} } return {fisik:row[0],rencana:row[1],pengawasan:row[2],pengelolaan:row[3]}; }
+function docCount(cat){ const arr=S.docs.filter(d=>d.cat===cat); return {done:arr.filter(d=>d.done).length,total:arr.length}; }
+
+/* ---------- Router ---------- */
+const ROUTES={};
+function register(id,title,sub,fn,bind){ ROUTES[id]={title,sub,fn,bind}; }
+function currentId(){ const h=(location.hash||'').replace(/^#\/?/,''); return h||'dashboard'; }
+function goRoute(id){ if(location.hash==='#/'+id || location.hash==='#'+id){ route(); } else { location.hash='#/'+id; } }
+function route(){
+  const id=currentId();
+  const r=ROUTES[id]||ROUTES.dashboard;
+  $('#tb-title').textContent=r.title; $('#tb-sub').textContent=r.sub;
+  document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.route===id));
+  $('#view').innerHTML=r.fn();
+  if(r.bind) r.bind();
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+
+/* ---------- Ikon SVG ---------- */
+const ICONS={
+  gauge:'<svg viewBox="0 0 24 24"><path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.6"/></svg>',
+  school:'<svg viewBox="0 0 24 24"><path d="M3 10l9-5 9 5"/><path d="M5 10v8M9 10v8M15 10v8M19 10v8M3 21h18M7 14h2M15 14h2"/></svg>',
+  plan:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
+  wallet:'<svg viewBox="0 0 24 24"><path d="M4 7h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 7V6a2 2 0 0 1 2-2h9"/><circle cx="16" cy="13" r="1.3"/></svg>',
+  cart:'<svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.5 11h10L20 8H7"/></svg>',
+  receipt:'<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
+  image:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg>',
+  clipboard:'<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1"/><path d="M9 11h6M9 15h6"/></svg>',
+  gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>'
+};
+function buildSidebar(){
+  $('#sidebar').innerHTML='<div class="brand"><div class="logo">'+ICONS.gauge+'</div><div><b>RekapRevit SMP</b><small>Bantuan Revitalisasi Satpen SMP · TA 2026</small></div></div>'+
+    NAV.map(n=>'<button class="navbtn" data-route="'+n.id+'" onclick="goRoute(\''+n.id+'\')">'+ICONS[n.icon]+'<span>'+n.label+'</span></button>').join('')+
+    '<div class="side-foot">Data tersimpan otomatis di Google Spreadsheet & foto di Google Drive (Apps Script). Unduh cadangan JSON berkala menu Pengaturan.</div>';
+}
+const NAV=[
+  {id:'dashboard',label:'Ringkasan',icon:'gauge'},
+  {id:'sekolah',label:'Sekolah & P2SP',icon:'school'},
+  {id:'rab',label:'RAB & Rencana',icon:'plan'},
+  {id:'keuangan',label:'Keuangan / BKU',icon:'wallet'},
+  {id:'pengadaan',label:'Pengadaan PBJ',icon:'cart'},
+  {id:'pajak',label:'Pajak & Setor',icon:'receipt'},
+  {id:'dokumentasi',label:'Dokumentasi',icon:'image'},
+  {id:'lpj',label:'LPJ & Laporan',icon:'clipboard'},
+  {id:'pengaturan',label:'Pengaturan',icon:'gear'}
+];
+
+/* ================= VIEW: DASHBOARD ================= */
+register('dashboard','Ringkasan','Posisi dana, progres, dan kesiapan laporan program revitalisasi', viewDashboard, bindDashboard);
+function viewDashboard(){
+  const m=S.meta, rab=rabTotals(), rea=realisasiByComp();
+  const totalGrant=Number(m.totalGrant||0);
+  const used=txOut(), inDana=txIn();
+  const sisa=inDana-used;
+  const serapan=totalGrant>0? Math.min(100, used/totalGrant*100):0;
+  const progActual=S.progress.length? Math.max(...S.progress.map(p=>Number(p.actual||0))):0;
+  const persyaratan=docCount('persyaratan'), pelaksanaan=docCount('pelaksanaan'), laporan=docCount('laporan');
+  const stages=[
+    {ok:!!m.skNo, t:'SK penetapan penerima bantuan PPK', d:m.skNo?('No. '+m.skNo+' · '+fdate(m.skDate)):'Belum diisi'},
+    {ok:persyaratan.done===persyaratan.total, t:'Dokumen persyaratan (RAB, RPD, RKS, gambar, kurva S, SK P2SP, SPTJM)', d:persyaratan.done+'/'+persyaratan.total+' dokumen lengkap'},
+    {ok:!!m.pksNo, t:'Perjanjian Kerja Sama (PKS) ditandatangani', d:m.pksNo?('No. '+m.pksNo+' · '+fdate(m.pksDate)):'Belum diisi'},
+    {ok:!!m.tranche1Date, t:'Pencairan Dana Tahap I ke rekening sekolah', d:m.tranche1Date?(rp(m.tranche1Amount)+' · '+fdate(m.tranche1Date)):'Belum cair'},
+    {ok:progActual>0, t:'Pelaksanaan fisik dicatat progresnya', d:progActual>0?('Progres tertinggi '+progActual+'%'):'Belum ada progres dicatat'},
+    {ok:!!m.tranche2Date, t:'Laporan kemajuan ≥50% + kuitansi → pencairan Tahap II', d:m.tranche2Date?(rp(m.tranche2Amount)+' · '+fdate(m.tranche2Date)):'Menunggu progres ≥50%'},
+    {ok:progActual>=100, t:'Pekerjaan 100% + BAST Pekerjaan', d:progActual>=100?'Pekerjaan dinyatakan selesai':'Progres saat ini '+progActual+'%'},
+    {ok:laporan.done===laporan.total, t:'BAST Aset, bukti setor sisa dana, dan LPJ akhir', d:laporan.done+'/'+laporan.total+' berkas laporan'}
+  ];
+  const deadlines=[
+    {label:'Batas mulai pekerjaan (7 hari kalender sejak Dana Tahap I masuk)', date:addDays(m.tranche1Date,7), note:'SPTJM: sanggup memulai pekerjaan paling lama 7 hari kalender setelah dana masuk.'},
+    {label:'Batas penggunaan dana untuk pelaksanaan (14 hari kerja sejak dana masuk)', date:'', note:'Pasal 4 PKS: pelaksanaan pekerjaan paling lama 14 hari kerja setelah dana masuk rekening.'},
+    {label:'Batas LPJ akhir (14 hari kerja setelah pekerjaan selesai 100%)', date:addDays(m.finishDate,14), note:'Laporan pertanggungjawaban akhir disampaikan paling lama 14 hari kerja setelah penyelesaian pekerjaan.'},
+    {label:'Tutup BKU tiap akhir bulan; rekonsiliasi Buku Bank dengan rekening koran bulanan', date:'', note:'Seluruh dokumen keuangan (kuitansi, nota, faktur pajak, BKU, buku bank, BPKT) disusun urut tanggal.'}
+  ];
+  let h='';
+  h+='<div class="grid g4">'+
+    kpi('Total dana diterima (Tahap I + II)', rp(inDana), num(m), 'Penerimaan dari PPK menurut BKU; tarik tunai bukan penerimaan')+
+    kpi('Realisasi belanja', rp(used), '', 'Belanja riil tunai + transfer; mutasi bank↔kas tidak dihitung')+
+    kpi('Sisa kas (bank + tunai)', rp(sisa), sisa<0?'warn':'', 'Saldo BKU = saldo Buku Bank + saldo BPKT; sisa tak terpakai disetor ke kas negara')+
+    kpi('Serapan anggaran', serapan.toFixed(1)+'%', serapan>=90?'accent':'', 'dari total nilai bantuan PKS '+rp(totalGrant))+
+  '</div>';
+  h+='<div class="grid g2" style="margin-top:14px">'+
+    '<div class="card"><h2>Serapan per komponen (RAB vs realisasi)</h2><div id="ch-comp" class="chart"></div></div>'+
+    '<div class="card"><h2>Arus kas bulanan</h2><div id="ch-cash" class="chart"></div></div>'+
+  '</div>';
+  h+='<div class="grid g2" style="margin-top:14px"><div class="card"><h2>Tahapan pelaksanaan <span class="hint">centang otomatis dari data</span></h2><ul class="tl">'+
+    stages.map((s,i)=>'<li class="'+(s.done?'':'')+'"><div class="dot">'+(s.ok?'✓':(i+1))+'</div><div><b>'+s.t+'</b><div class="small muted">'+esc(s.d)+'</div></div></li>').join('')+
+    '</ul></div>';
+  h+='<div class="card"><h2>Pengingat ketentuan waktu & administrasi</h2>'+
+    deadlines.map(d=>'<div class="chk'+(d.date?'':'')+'"><div style="flex:1"><b class="small">'+d.label+'</b><div class="meta">'+esc(d.note)+'</div>'+(d.date?'<div class="small" style="margin-top:4px"><span class="tag b">Target: '+fdate(d.date)+'</span></div>':'')+'</div></div>').join('')+
+    '<div class="card" style="margin-top:12px;background:var(--primary-l);border-color:transparent"><h2 style="margin-bottom:6px">Status berkas</h2>'+
+    berkasBar(persyaratan,'Persyaratan penerima')+berkasBar(pelaksanaan,'Dokumen pelaksanaan PBJ')+berkasBar(laporan,'Berkas laporan/LPJ')+
+    '</div></div></div>';
+  return h;
+}
+function kpi(l,v,cls,foot){ return '<div class="kpi '+cls+'"><div class="lbl">'+l+'</div><div class="val num">'+v+'</div><div class="foot">'+esc(foot||'')+'</div></div>'; }
+function num(m){ return ''; }
+function berkasBar(c,name){ const pct=c.total?Math.round(c.done/c.total*100):0; return '<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>'+name+'</span><b>'+c.done+'/'+c.total+' · '+pct+'%</b></div><div class="pbar"><i style="width:'+pct+'%"></i></div></div>'; }
+
+/* ================= VIEW: SEKOLAH & P2SP ================= */
+const COMP={fisik:'Konstruksi fisik bangunan',rencana:'Perencanaan',pengawasan:'Pengawasan',pengelolaan:'Pengelolaan kegiatan P2SP'};
+register('sekolah','Sekolah & P2SP','Data penerima bantuan, rekening dana, dan tim Panitia Pembangunan Satuan Pendidikan', viewSekolah, bindSekolah);
+function viewSekolah(){
+  const m=S.meta;
+  let h='<div class="grid g2">';
+  h+='<div class="card"><h2>Data satuan pendidikan & penyaluran dana</h2><form id="meta-form" class="form-grid">'+
+    input('schoolName',m.schoolName,'text','Nama SMP, mis. SMP Negeri 1 Contoh',true)+
+    input('npsn',m.npsn,'text','NPSN (terdaftar di Dapodik)')+
+    input('regency',m.regency,'text','Kabupaten/Kota')+
+    input('province',m.province,'text','Provinsi')+
+    input('desa',m.desa||'','text','Desa / Kelurahan')+
+    input('kecamatan',m.kecamatan||'','text','Kecamatan')+
+    input('address',m.address,'text','Alamat lengkap',true)+
+    '<div class="field"><label>No. SK Penerima (PPK Direktorat SMP)</label><input name="skNo" value="'+esc(m.skNo)+'"></div>'+
+    '<div class="field"><label>Tanggal SK Penerima</label><input type="date" name="skDate" value="'+iso(m.skDate)+'"></div>'+
+    '<div class="field"><label>No. Perjanjian Kerja Sama (PKS)</label><input name="pksNo" value="'+esc(m.pksNo)+'"></div>'+
+    '<div class="field"><label>Tanggal PKS</label><input type="date" name="pksDate" value="'+iso(m.pksDate)+'"></div>'+
+    input('totalGrant',m.totalGrant,'number','Nilai total bantuan (Rp)')+
+    input('workDays',m.workDays,'number','Jangka waktu pekerjaan (hari kalender sesuai PKS)')+
+    input('bank',m.bank,'text','Bank penyalur (mis. BRI)')+
+    input('bankBranch',m.bankBranch,'text','Kantor cabang')+
+    input('accountNo',m.accountNo,'text','Nomor rekening atas nama satuan pendidikan')+
+    input('accountName',m.accountName,'text','Nama sesuai buku rekening')+
+    '<div class="field"><label>Tanggal Dana Tahap I masuk</label><input type="date" name="tranche1Date" value="'+iso(m.tranche1Date)+'"></div>'+
+    input('tranche1Amount',m.tranche1Amount,'number','Jumlah Dana Tahap I (Rp)')+
+    '<div class="field"><label>Tanggal Dana Tahap II masuk</label><input type="date" name="tranche2Date" value="'+iso(m.tranche2Date)+'"></div>'+
+    input('tranche2Amount',m.tranche2Amount,'number','Jumlah Dana Tahap II (Rp)')+
+    '<div class="field"><label>Tanggal mulai pekerjaan</label><input type="date" name="workStartDate" value="'+iso(m.workStartDate)+'"></div>'+
+    '<div class="field"><label>Tanggal pekerjaan selesai 100%</label><input type="date" name="finishDate" value="'+iso(m.finishDate)+'"></div>'+
+    input('principalName',m.principalName,'text','Nama Kepala Sekolah (Penanggung Jawab)')+
+    input('principalNip',m.principalNip,'text','NIP/NIK Kepala Sekolah')+
+    '<div class="field full" style="display:flex;gap:10px"><button type="submit" class="btn p">Simpan data sekolah</button></div>'+
+    '</form></div>';
+  h+='<div><div class="card"><h2>Tim P2SP <button class="btn sm p" style="margin-left:auto" onclick="p2spForm()">+ Anggota</button></h2>';
+  if(!S.p2sp.length) h+='<div class="empty">Belum ada anggota P2SP. Bentuk SK P2SP (Dokumen 7) lalu catat pengurus di sini.</div>';
+  else h+='<table class="tbl"><colgroup><col style="width:30%"><col style="width:26%"><col style="width:20%"><col style="width:14%"><col style="width:10%"></colgroup><thead><tr><th>Jabatan</th><th>Nama</th><th>NIP/NIK</th><th>No. HP</th><th></th></tr></thead><tbody>'+
+    S.p2sp.map(p=>'<tr><td><b>'+esc(roleName(p.role))+'</b></td><td>'+esc(p.name)+'</td><td>'+esc(p.nip||'—')+'</td><td>'+esc(p.phone||'—')+'</td><td><button class="btn sm" onclick="p2spForm(\''+p.id+'\')">Ubah</button> <button class="btn sm d" onclick="delP2sp(\''+p.id+'\')">Hapus</button></td></tr>').join('')+
+    '</tbody></table>';
+  h+='</div><div class="card"><h2>Referensi tugas jabatan P2SP</h2>'+
+    ROLES.map(r=>'<div class="chk"><div style="flex:1"><b class="small">'+r.name+'</b><div class="meta">'+r.duties+'</div></div></div>').join('')+
+    '<div class="small muted" style="margin-top:8px">Rekening dana diaktifkan dengan 2 spesimen tanda tangan: Kepala Sekolah dan Bendahara. Bendahara mengelola pembukuan: BKU, Buku Bank, dan Buku Pembantu Kas Tunai (BPKT).</div></div></div>';
+  h+='</div>';
+  return h;
+}
+function roleName(id){ const r=ROLES.find(x=>x.id===id); return r?r.name:id; }
+function bindSekolah(){
+  const f=$('#meta-form'); if(!f) return;
+  f.addEventListener('submit',e=>{ e.preventDefault(); const fd=new FormData(f);
+    ['totalGrant','tranche1Amount','tranche2Amount','workDays'].forEach(k=> S.meta[k]=Number(fd.get(k)||0));
+    ['schoolName','npsn','regency','province','desa','kecamatan','address','skNo','skDate','pksNo','pksDate','bank','bankBranch','accountNo','accountName','tranche1Date','workStartDate','finishDate','principalName','principalNip'].forEach(k=> S.meta[k]=String(fd.get(k)||'').trim());
+    save(); toast('Data sekolah tersimpan','ok'); route();
+  });
+}
+function p2spForm(id){
+  const p=S.p2sp.find(x=>x.id===id)||{};
+  openModal(id?'Ubah Anggota P2SP':'Tambah Anggota P2SP',
+    sel('role',p.role||'ketua',ROLES.map(r=>({v:r.id,t:r.name})),false,'Jabatan')+
+    input('name',p.name||'','text','Nama lengkap sesuai SK')+
+    input('nip',p.nip||'','text','NIP / NIK')+
+    input('phone',p.phone||'','text','Nomor HP')+
+    input('note',p.note||'','text','Catatan (keahlian / asal unsur)',false,true),
+    'Simpan anggota',fd=>{
+      const rec={role:fd.get('role'),name:String(fd.get('name')||'').trim(),nip:String(fd.get('nip')||'').trim(),phone:String(fd.get('phone')||'').trim(),note:String(fd.get('note')||'').trim()};
+      if(!rec.name){ toast('Nama wajib diisi','err'); return false; }
+      if(id){ Object.assign(S.p2sp.find(x=>x.id===id),rec); } else { rec.id=uid(); S.p2sp.push(rec); }
+      save(); toast('Anggota P2SP tersimpan','ok'); route();
+    });
+}
+function delP2sp(id){ if(!confirm('Hapus anggota ini?')) return; S.p2sp=S.p2sp.filter(x=>x.id!==id); save(); route(); }
+
+/* ================= VIEW: RAB & RENCANA ================= */
+register('rab','RAB & Rencana','Rencana Anggaran Biaya, batas maksimal komponen, dan kurva S jadwal pelaksanaan', viewRab, bindRab);
+function viewRab(){
+  const rab=rabTotals(), mp=maxPercents(rab.fisik||0);
+  const rows=Object.keys(COMP).map(k=>{
+    const maxKey={fisik:'fisik',rencana:'rencana',pengawasan:'pengawasan',pengelolaan:'pengelolaan'}[k];
+    const max=mp? rab.fisik*(mp[maxKey]||0)/100 : 0;
+    const over=mp && k!=='fisik' && rab[k]>max;
+    return {k,label:COMP[k],rab:rab[k],max,over};
+  });
+  let h='<div class="grid g2">';
+  h+='<div class="card"><h2>Kalkulator estimasi biaya fisik <span class="hint">acuan: IKK × harga satuan × luas; rehab × % kerusakan</span></h2>'+
+    '<div class="form-grid">'+
+    '<div class="field"><label>Harga satuan (Rp/m²) — acuan Rp3.920.000 s.d Rp5.250.000 (IKK 1)</label><input id="ck-price" type="number" value="4500000"></div>'+
+    '<div class="field"><label>Luas bangunan (m²)</label><input id="ck-area" type="number" value="36"></div>'+
+    '<div class="field"><label>IKK BPS 2025 kab/kota (mis. 106,82)</label><input id="ck-ikk" type="number" step="0.01" value="100"></div>'+
+    '<div class="field"><label>Jenis pekerjaan</label><select id="ck-mode"><option value="baru">Pembangunan baru</option><option value="rehab">Rehabilitasi</option></select></div>'+
+    '<div class="field full" id="ck-damageWrap" style="display:none"><label>Tingkat kerusakan (%)</label><input id="ck-damage" type="number" value="60"></div>'+
+    '</div><div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn p" onclick="calcEst()">Hitung estimasi</button><b class="num" id="ck-out" style="font-size:18px;color:var(--primary-d)"></b></div>'+
+    '<div class="small muted" style="margin-top:8px">Penambahan biaya maksimal 10% dari harga satuan dapat diajukan dengan alasan kondisi tanah / geografis, dibuktikan analisa biaya dan survei harga lapangan.</div></div>';
+  h+='<div class="card"><h2>Rekap batas maksimal komponen <span class="hint">tabel Lampiran panduan SMP 2026</span></h2>'+
+    '<table class="tbl"><thead><tr><th>Komponen</th><th class="num">RAB (Rp)</th><th class="num">Batas maks.</th><th>Status</th></tr></thead><tbody>'+
+    rows.map(r=>'<tr><td>'+r.label+'</td><td class="num">'+fmt(r.rab)+'</td><td class="num">'+(r.max?fmt(r.max):'—')+'</td><td>'+(r.k==='fisik'?'<span class="tag b">Dasar perhitungan</span>':(r.over?'<span class="tag r">Melebihi batas</span>':'<span class="tag g">Sesuai</span>'))+'</td></tr>').join('')+
+    '</tbody></table>'+
+    '<div class="small muted" style="margin-top:8px">Batas dihitung dari total biaya konstruksi fisik RAB. Persentase tabel resmi menurun seiring besarnya biaya fisik; pastikan RAB perencanaan, pengawasan, dan pengelolaan tidak melebihi batas.</div></div>';
+  h+='</div>';
+  h+='<div class="card"><h2>Rincian RAB <button class="btn sm p" style="margin-left:auto" onclick="rabForm()">+ Tambah item RAB</button></h2>';
+  if(!S.rab.length) h+='<div class="empty">Belum ada item RAB. Susun sesuai menu: konstruksi fisik, perencanaan, pengawasan, dan pengelolaan P2SP. RAB menjadi lampiran PKS (Dokumen 3).</div>';
+  else h+='<table class="tbl"><colgroup><col style="width:22%"><col style="width:34%"><col style="width:12%"><col style="width:10%"><col style="width:11%"><col style="width:11%"></colgroup><thead><tr><th>Komponen</th><th>Uraian item</th><th>Satuan</th><th class="num">Qty</th><th class="num">Harga sat.</th><th class="num">Jumlah</th></tr></thead><tbody>'+
+    S.rab.map(r=>'<tr><td>'+COMP[r.component]+'</td><td>'+esc(r.item)+'</td><td>'+esc(r.unit||'—')+'</td><td class="num">'+fmt(r.qty)+'</td><td class="num">'+fmt(r.unitPrice)+'</td><td class="num"><b>'+fmt(Number(r.qty||0)*Number(r.unitPrice||0))+'</b></td></tr>').join('')+
+    '</tbody><tfoot><tr><td colspan="5" style="text-align:right;font-weight:700">Total RAB</td><td class="num" style="font-weight:700">'+fmt(Object.values(rab).reduce((a,b)=>a+b,0))+'</td></tr></tfoot></table>'+
+    '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">'+S.rab.map(r=>'<button class="btn sm" onclick="rabForm(\''+r.id+'\')">Ubah: '+esc(r.item.slice(0,24))+'</button><button class="btn sm d" onclick="delRab(\''+r.id+'\')">Hapus</button>').join('')+'</div>';
+  h+='</div>';
+  h+='<div class="card"><h2>Kurva S — target vs progres aktual <button class="btn sm p" style="margin-left:auto" onclick="progForm()">+ Entri progres</button></h2><div id="ch-curve" class="chart"></div>';
+  if(S.progress.length){ h+='<table class="tbl" style="margin-top:10px"><thead><tr><th>Minggu</th><th>Tanggal</th><th class="num">Target %</th><th class="num">Aktual %</th><th>Catatan</th><th></th></tr></thead><tbody>'+
+    S.progress.map(p=>'<tr><td>Minggu '+p.week+'</td><td>'+fdate(p.date)+'</td><td class="num">'+p.target+'%</td><td class="num">'+p.actual+'%</td><td>'+esc(p.note||'—')+'</td><td><button class="btn sm d" onclick="delProg(\''+p.id+'\')">Hapus</button></td></tr>').join('')+'</tbody></table>'; }
+  h+='</div>';
+  return h;
+}
+function calcEst(){
+  const price=Number($('#ck-price').value||0), area=Number($('#ck-area').value||0), ikk=Number($('#ck-ikk').value||100), mode=$('#ck-mode').value;
+  let val=price*area*ikk/100;
+  if(mode==='rehab') val=val*Number($('#ck-damage').value||0)/100;
+  $('#ck-out').textContent='Estimasi: '+rp(val);
+}
+document.addEventListener('change',e=>{ if(e.target.id==='ck-mode'){ $('#ck-damageWrap').style.display=e.target.value==='rehab'?'flex':'none'; } });
+function rabForm(id){
+  const r=S.rab.find(x=>x.id===id)||{};
+  openModal(id?'Ubah Item RAB':'Tambah Item RAB',
+    sel('component',r.component||'fisik',Object.keys(COMP).map(k=>({v:k,t:COMP[k]})),false,'Komponen biaya')+
+    input('item',r.item||'','text','Uraian pekerjaan / barang')+
+    input('unit',r.unit||'','text','Satuan (m², buah, ls, paket)')+
+    input('qty',r.qty??'','number','Volume / kuantitas')+
+    input('unitPrice',r.unitPrice??'','number','Harga satuan (Rp)'),
+    'Simpan item',fd=>{
+      const rec={component:fd.get('component'),item:String(fd.get('item')||'').trim(),unit:String(fd.get('unit')||'').trim(),qty:Number(fd.get('qty')||0),unitPrice:Number(fd.get('unitPrice')||0)};
+      if(!rec.item){ toast('Uraian item wajib diisi','err'); return false; }
+      if(id) Object.assign(S.rab.find(x=>x.id===id),rec); else { rec.id=uid(); S.rab.push(rec); }
+      save(); toast('RAB tersimpan','ok'); route();
+    });
+}
+function delRab(id){ if(!confirm('Hapus item RAB ini?')) return; S.rab=S.rab.filter(x=>x.id!==id); save(); route(); }
+function progForm(){
+  const nextWeek=S.progress.length+1;
+  openModal('Entri Progres Mingguan','<div class="form-grid">'+
+    input('week',nextWeek,'number','Minggu ke-')+
+    '<div class="field"><label>Tanggal pencatatan</label><input type="date" name="date" value="'+new Date().toISOString().slice(0,10)+'"></div>'+
+    input('target','','number','Target kurva S (%)')+
+    input('actual','','number','Realisasi progres aktual (%)')+
+    '<div class="field full"><label>Catatan pekerjaan minggu ini</label><textarea name="note"></textarea></div></div>',
+    'Simpan progres',fd=>{
+      const rec={week:Number(fd.get('week')||S.progress.length+1),date:String(fd.get('date')||'').slice(0,10),target:Number(fd.get('target')||0),actual:Number(fd.get('actual')||0),note:String(fd.get('note')||'').trim(),id:uid()};
+      S.progress.push(rec); save(); toast('Progres tersimpan','ok'); route();
+    });
+}
+function delProg(id){ if(!confirm('Hapus entri progres ini?')) return; S.progress=S.progress.filter(x=>x.id!==id); save(); route(); }
+function bindRab(){
+  const el=$('#ch-curve'); if(el && window.echarts && S.progress.length){
+    const c=echarts.init(el);
+    c.setOption({grid:{left:44,right:16,top:28,bottom:28},tooltip:{trigger:'axis'},legend:{top:0,textStyle:{fontSize:11}},
+      xAxis:{type:'category',data:S.progress.map(p=>'M'+p.week)},yAxis:{type:'value',max:100,axisLabel:{formatter:'{value}%'}},
+      series:[{name:'Target',type:'line',data:S.progress.map(p=>p.target),lineStyle:{type:'dashed'},itemStyle:{color:'#b45309'}},{name:'Aktual',type:'line',data:S.progress.map(p=>p.actual),smooth:true,itemStyle:{color:'#0e6b5c'}}]});
+  }
+}
+
+/* ================= VIEW: KEUANGAN / BKU ================= */
+register('keuangan','Keuangan / BKU','Buku Kas Umum, Buku Bank, dan Buku Pembantu Kas Tunai sesuai format panduan SMP 2026', viewKeuangan, bindKeuangan);
+const TX_CATS=[{v:'fisik',t:'Belanja konstruksi fisik (modal)'},{v:'rencana',t:'Biaya perencanaan (RAB/RKS)'},{v:'pengawasan',t:'Biaya pengawasan teknis'},{v:'pengelolaan',t:'Biaya pengelolaan P2SP (honor, konsumsi, ATK)'},{v:'pajak',t:'Setoran pajak (PPh/PPN/materai)'},{v:'lainnya',t:'Lain-lain sesuai kewenangan'}];
+const BOOK_META={
+  bku:{label:'Buku Kas Umum (BKU)'},
+  bank:{label:'Buku Bank (BB)'},
+  cash:{label:'Buku Pembantu Kas Tunai (BPKT)'},
+  close:{label:'Penutupan Bulanan'}
+};
+function switchBook(k){ S.uiBook=k; save(); route(); }
+function filterTx(account){
+  const m=S.uiMonth||'';
+  return S.tx.filter(t=>(!account||t.account===account)&&(!m||(t.date||'').slice(0,7)===m)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+}
+function monthKeyLabel(k){ const [y,mo]=k.split('-'); return new Date(Date.UTC(+y,+mo-1,1)).toLocaleDateString('id-ID',{timeZone:'UTC',month:'long',year:'numeric'}); }
+function monthLabel(){ const m=S.uiMonth||''; if(!m) return 'Semua bulan (s.d. berjalan)'; return monthKeyLabel(m); }
+function running(rows){ let bal=0; return rows.map(t=>{ bal+=(t.type==='in'?1:-1)*Number(t.amount||0); return {t,bal}; }); }
+function monthEndSaldo(account,k){ let b=0; S.tx.filter(t=>(!account||t.account===account)&&(t.date||'').slice(0,7)<=k).forEach(t=>{ b+=(t.type==='in'?1:-1)*Number(t.amount||0); }); return b; }
+function txNo(t){ return esc(t.noBukti||t.docName||'—'); }
+function txBuktiLink(t){ if(!t||!t.buktiFileId) return ''; const src=t.buktiThumb||t.buktiFileUrl||''; return ' <a href="'+esc(t.buktiFileUrl||'#')+'" target="_blank" title="Lihat foto nota/kwitansi"><img class="bukti-mini" src="'+esc(src)+'" alt="foto bukti"></a>'; }
+function catName(v){ const o=TX_CATS.find(c=>c.v===v); return o?o.t:(v||'—'); }
+function bookHead(m, extra){
+  return '<div class="bookhead">'+
+  '<div><b>Nama Sekolah</b> : '+esc(m.schoolName||'—')+'</div><div><b>NPSN</b> : '+esc(m.npsn||'—')+'</div>'+
+  '<div><b>Desa</b> : '+esc(m.desa||'—')+'</div><div><b>Kecamatan</b> : '+esc(m.kecamatan||'—')+'</div>'+
+  '<div><b>Kabupaten/Kota</b> : '+esc(m.regency||'—')+'</div><div><b>Provinsi</b> : '+esc(m.province||'—')+'</div>'+
+  '<div><b>Bulan</b> : '+monthLabel()+'</div><div><b>Rekening dana</b> : '+esc(m.bank||'')+' '+esc(m.accountNo||'')+'</div>'+
+  (extra||'')+'</div>';
+}
+function sigNames(){
+  const ketua=(S.p2sp.find(p=>p.role==='ketua')||{}).name||'';
+  const bend=(S.p2sp.find(p=>p.role==='bendahara')||{}).name||'';
+  const tim=S.p2sp.filter(p=>['perencana','pengawas'].includes(p.role)).map(p=>p.name).join(', ');
+  return {ketua,bend,tim,kepala:S.meta.principalName||''};
+}
+function sigScreen(labels){
+  const n=sigNames();
+  const val={'Kepala Sekolah':n.kepala,'Ketua P2SP':n.ketua,'Bendahara P2SP':n.bend};
+  return '<div class="sigrow">'+labels.map(l=>'<div class="cell"><div><b>'+l+'</b></div><div class="small muted">'+esc(val[l]||'')+'</div><div class="space"></div><div class="small">( ...................................... )</div></div>').join('')+'</div>';
+}
+function monthFilterBar(){
+  const months=[...new Set(S.tx.map(t=>(t.date||'').slice(0,7)).filter(Boolean))].sort();
+  return '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><label class="small muted">Cetak/lihat bulan</label><select id="f-month" class="btn" style="background:#fff"><option value="">Semua bulan</option>'+months.map(k=>'<option value="'+k+'"'+((S.uiMonth||'')===k?' selected':'')+'>'+monthKeyLabel(k)+'</option>').join('')+'</select><span class="small muted">Pencatatan wajib sesuai tanggal kejadian transaksi.</span></div>';
+}
+function actionBtns(kind){
+  return '<button class="btn sm p" onclick="txForm(null,\''+kind+'\')">+ Catat transaksi</button>'+
+  '<button class="btn sm" onclick="mutasiForm(\'in\')" title="Kredit Buku Bank + Debet BPKT">Tarik tunai bank→kas</button>'+
+  '<button class="btn sm" onclick="mutasiForm(\'out\')" title="Kredit BPKT + Debet Buku Bank">Setor kas→bank</button>'+
+  '<button class="btn sm" onclick="printBook(\''+kind+'\')">Cetak buku</button>'+
+  '<button class="btn sm" onclick="exportBook(\''+kind+'\')">Unduh CSV</button>';
+}
+function mutasiForm(dir){
+  const toCash = dir==='in';
+  openModal(toCash?'Tarik Tunai dari Buku Bank ke Kas Tunai (BPKT)':'Setor Kas Tunai (BPKT) ke Buku Bank',
+    '<div class="form-grid">'+
+    '<div class="field"><label>Tanggal kejadian</label><input type="date" name="date" value="'+new Date().toISOString().slice(0,10)+'"></div>'+
+    '<div class="field"><label>Jumlah (Rp)</label><input name="amount" type="number"></div>'+
+    input('noBukti','','text','No. bukti / nomor bukti transfer (opsional)')+
+    '<div class="field full"><label>Uraian</label><textarea name="desc">'+(toCash?'Tarik tunai dari rekening dana untuk kas tunai bendahara':'Setor sisa kas tunai ke rekening dana')+'</textarea></div>'+
+    '<div class="field full"><div class="small muted">Pencatatan berpasangan otomatis: '+(toCash?'Kredit Buku Bank (saldo rekening turun) + Debet BPKT (kas tunai bertambah)':'Kredit BPKT (kas tunai turun) + Debet Buku Bank (saldo rekening bertambah)')+'. Kedua baris bertanda <b>mutasi</b>, sehingga TIDAK menambah total penerimaan maupun total belanja BKU.</div></div></div>',
+    'Simpan mutasi kas',fd=>{
+      const date=String(fd.get('date')||'').slice(0,10), amount=Number(fd.get('amount')||0);
+      if(!date||amount<=0){ toast('Tanggal dan jumlah (>0) wajib diisi','err'); return false; }
+      const pairId=uid(), noBukti=String(fd.get('noBukti')||'').trim();
+      const desc=String(fd.get('desc')||'').trim()||(toCash?'Tarik tunai dari rekening ke kas tunai':'Setor kas tunai ke rekening');
+      if(toCash){
+        S.tx.push({id:uid(),pairId,date,account:'bank',type:'out',tranche:'-',category:'',mutasi:true,desc,party:'',noBukti,docName:noBukti,amount});
+        S.tx.push({id:uid(),pairId,date,account:'cash',type:'in',tranche:'-',category:'',mutasi:true,desc:desc+' (masuk kas tunai BPKT)',party:'',noBukti,docName:noBukti,amount});
+      } else {
+        S.tx.push({id:uid(),pairId,date,account:'cash',type:'out',tranche:'-',category:'',mutasi:true,desc,party:'',noBukti,docName:noBukti,amount});
+        S.tx.push({id:uid(),pairId,date,account:'bank',type:'in',tranche:'-',category:'',mutasi:true,desc:desc+' (masuk rekening BB)',party:'',noBukti,docName:noBukti,amount});
+      }
+      save(); toast('Mutasi tercatat di Buku Bank dan BPKT; total penerimaan/belanja BKU tidak berubah','ok'); route();
+    });
+}
+function viewKeuangan(){
+  let h='<div class="grid g4">'+
+    kpi('Saldo Buku Bank',rp(saldoBank()),'','Saldo rekening dana: penerimaan PPK, belanja transfer, penarikan tunai')+
+    kpi('Saldo Kas Tunai (BPKT)',rp(saldoCash()),'','Saldo tunai bendahara: hasil tarik tunai dikurangi belanja tunai')+
+    kpi('Total Penerimaan BKU',rp(txIn()),'b','Dana Tahap I/II dari PPK; penarikan tunai bukan penerimaan')+
+    kpi('Total Pengeluaran BKU',rp(txOut()),'','Belanja riil (transfer/tunai); mutasi bank↔kas bukan pengeluaran')+'</div>';
+  h+='<div class="booktabs">'+Object.keys(BOOK_META).map(k=>'<button class="btab'+((S.uiBook||'bku')===k?' active':'')+'" onclick="switchBook(\''+k+'\')">'+BOOK_META[k].label+'</button>').join('')+'</div>';
+  const book=S.uiBook||'bku';
+  if(book==='bku') h+=bookBku();
+  else if(book==='bank') h+=bookBank();
+  else if(book==='cash') h+=bookCash();
+  else h+=bookClose();
+  return h;
+}
+function rowRekon(label,val,cls){
+  const badge=cls==='g'?' <span class="tag g">Cocok</span>':(cls==='r'?' <span class="tag r">Selisih — periksa kembali</span>':'');
+  return '<tr><td style="width:62%">'+label+'</td><td class="num">'+fmt(val)+badge+'</td></tr>';
+}
+function mutDir(t){
+  if(t.account==='bank'&&t.type==='out') return 'Buku Bank → Kas Tunai (tarik tunai)';
+  if(t.account==='cash'&&t.type==='in') return 'Kas Tunai ← Buku Bank (hasil tarik tunai)';
+  if(t.account==='cash'&&t.type==='out') return 'Kas Tunai → Buku Bank (setor kas)';
+  return 'Buku Bank ← Kas Tunai (setor kas)';
+}
+function bookBku(){
+  const rows=filterTx(null);
+  const ins=rows.filter(t=>!isMut(t)&&t.type==='in');
+  const outs=rows.filter(t=>!isMut(t)&&t.type==='out');
+  const muts=rows.filter(t=>isMut(t));
+  const ti=ins.reduce((a,t)=>a+Number(t.amount||0),0);
+  const to=outs.reduce((a,t)=>a+Number(t.amount||0),0);
+  const saldoA=ti-to, saldoB=saldoBank()+saldoCash(), sel=saldoA-saldoB;
+  let h='<div class="card"><h2>Buku Kas Umum (BKU) <span class="hint">format panduan SMP 2026</span><span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">'+actionBtns('bku')+'</span></h2>';
+  h+=monthFilterBar();
+  h+=bookHead(S.meta,'<div><b>Fungsi</b> : penerimaan dana dari PPK dan belanja riil; mutasi bank↔kas dicatat terpisah di bawah</div>');
+  h+='<div class="grid g2">';
+  h+='<div><b class="small">Penerimaan (dana dari PPK / luar)</b><table class="btable"><thead><tr><th style="width:34px">No</th><th style="width:82px">Tanggal</th><th>Uraian</th><th>No. Bukti</th><th class="num">Jumlah (Rp)</th><th style="width:92px">Aksi</th></tr></thead><tbody>';
+  ins.forEach((t,i)=>{ h+='<tr><td>'+(i+1)+'</td><td>'+fdate(t.date)+'</td><td>'+esc(t.desc||'Penerimaan dana')+(t.party?'<div class="small muted">'+esc(t.party)+'</div>':'')+'</td><td class="small">'+txNo(t)+txBuktiLink(t)+'</td><td class="num">'+fmt(t.amount)+'</td><td>'+txActions(t.id)+'</td></tr>'; });
+  if(!ins.length) h+='<tr><td colspan="6" class="small muted">Belum ada penerimaan dana dari PPK pada tampilan ini.</td></tr>';
+  h+='<tr><td colspan="5"><b>Total Penerimaan</b></td><td class="num"><b>'+fmt(ti)+'</b></td><td></td></tr></tbody></table></div>';
+  h+='<div><b class="small">Pengeluaran (belanja riil)</b><table class="btable"><thead><tr><th style="width:34px">No</th><th style="width:82px">Tanggal</th><th>Uraian</th><th>No. Bukti</th><th>Jenis Belanja</th><th class="num">Jumlah (Rp)</th><th style="width:92px">Aksi</th></tr></thead><tbody>';
+  outs.forEach((t,i)=>{ h+='<tr><td>'+(i+1)+'</td><td>'+fdate(t.date)+'</td><td>'+esc(t.desc||'')+(t.party?'<div class="small muted">'+esc(t.party)+'</div>':'')+'</td><td class="small">'+txNo(t)+txBuktiLink(t)+'</td><td class="small">'+esc(catName(t.category))+'</td><td class="num">'+fmt(t.amount)+'</td><td>'+txActions(t.id)+'</td></tr>'; });
+  if(!outs.length) h+='<tr><td colspan="7" class="small muted">Belum ada belanja riil pada tampilan ini. Pembayaran tunai/transfer dicatat di sini.</td></tr>';
+  h+='<tr><td colspan="6"><b>Total Pengeluaran</b></td><td class="num"><b>'+fmt(to)+'</b></td><td></td></tr></tbody></table></div></div>';
+  h+='<p class="small" style="margin:12px 0 4px"><b>Saldo Dana* = Total Penerimaan − Total Pengeluaran = '+rp(saldoA)+'</b> <span class="muted">*posisi saldo kas umum; penarikan tunai bukan penerimaan dan bukan belanja.</span></p>';
+  h+='</div>';
+  h+='<div class="card"><h2>Mutasi kas internal <span class="hint">pindahan Buku Bank ↔ Kas Tunai — tidak menambah penerimaan/pengeluaran BKU</span></h2>';
+  if(!muts.length){
+    h+='<div class="empty">Belum ada mutasi. Saat mengambil uang tunai dari rekening, gunakan tombol <b>Tarik tunai bank → kas</b>; saat mengembalikan sisa tunai ke rekening, gunakan <b>Setor kas → bank</b>. Kedua buku (BB dan BPKT) terisi otomatis berpasangan.</div>';
+  } else {
+    h+='<table class="btable"><thead><tr><th style="width:34px">No</th><th style="width:82px">Tanggal</th><th>Perpindahan</th><th>Uraian</th><th>No. Bukti</th><th class="num">Jumlah (Rp)</th><th style="width:92px">Aksi</th></tr></thead><tbody>';
+    muts.forEach((t,i)=>{ h+='<tr><td>'+(i+1)+'</td><td>'+fdate(t.date)+'</td><td class="small">'+esc(mutDir(t))+'</td><td>'+esc(t.desc||'Mutasi kas')+txBuktiLink(t)+'</td><td class="small">'+txNo(t)+'</td><td class="num">'+fmt(t.amount)+'</td><td>'+txActions(t.id)+'</td></tr>'; });
+    h+='</tbody></table>';
+  }
+  h+='<div class="small muted" style="margin-top:10px">Alur yang benar: (1) dana PPK cair ke rekening → <b>Penerimaan</b> BKU / Debet Buku Bank; (2) tarik tunai untuk belanja kecil → <b>mutasi</b>: Kredit Buku Bank + Debet BPKT; (3) belanja dibayar tunai → Kredit BPKT + <b>Pengeluaran</b> BKU; (4) belanja dibayar transfer → Kredit Buku Bank + <b>Pengeluaran</b> BKU. Mutasi hanya memindahkan saldo, sehingga total penerimaan BKU tidak ikut bertambah saat uang ditarik.</div></div>';
+  h+='<div class="card"><h2>Penutupan BKU — rekonsiliasi kas <span class="hint">saldo (a) harus sama dengan (b)</span></h2>';
+  h+='<table class="btable"><tbody>'+
+    rowRekon('Saldo dana Kas Umum (a) — penerimaan dikurangi pengeluaran',saldoA,'')+
+    rowRekon('Terdiri dari — Saldo Buku Bank',saldoBank(),'')+
+    rowRekon('Terdiri dari — Saldo Kas Tunai (BPKT)',saldoCash(),'')+
+    rowRekon('Jumlah (b) — Buku Bank + BPKT',saldoB,'')+
+    rowRekon('Selisih (a − b)',sel, Math.abs(sel)<1?'g':'r')+
+    '</tbody></table>';
+  h+=sigScreen(['Kepala Sekolah','Ketua P2SP','Bendahara P2SP']);
+  h+='<div class="small muted" style="margin-top:14px">Ketentuan BKU (panduan SMP 2026): (1) mencatat seluruh transaksi keuangan baik transaksi bank maupun tunai; (2) ditutup setiap akhir bulan — bila diperlukan dapat dilakukan penutupan sewaktu-waktu; (3) pada akhir kegiatan BKU wajib ditutup; pencatatan sesuai tanggal kejadian.</div></div>';
+  return h;
+}
+function bookBank(){
+  const rows=running(filterTx('bank'));
+  const deb=rows.filter(r=>r.t.type==='in').reduce((a,r)=>a+Number(r.t.amount||0),0);
+  const kre=rows.filter(r=>r.t.type==='out').reduce((a,r)=>a+Number(r.t.amount||0),0);
+  const k=S.uiMonth||'ALL';
+  const stmt=Number((S.recon[k]||{}).statement||0);
+  const last=rows.length?rows[rows.length-1].bal:0;
+  let h='<div class="card"><h2>Buku Bank (BB) <span class="hint">rekening dana program</span><span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">'+actionBtns('bank')+'</span></h2>';
+  h+=monthFilterBar();
+  h+=bookHead(S.meta,'<div><b>Nomor rekening</b> : '+esc(S.meta.accountNo||'—')+' a.n. '+esc(S.meta.accountName||'—')+'</div>');
+  if(!rows.length) h+='<div class="empty">Belum ada transaksi bank. Catat penerimaan Dana Tahap I/II dan pembayaran transfer pada tombol + Catat transaksi (buku: Buku Bank).</div>';
+  else{
+  h+='<table class="btable"><thead><tr><th style="width:34px">No</th><th style="width:82px">Tanggal</th><th>Uraian</th><th>No. Bukti</th><th class="num">Debet/Penerimaan (Rp)</th><th class="num">Kredit/Pengeluaran (Rp)</th><th class="num">Saldo (Rp)</th><th style="width:92px">Aksi</th></tr></thead><tbody>';
+  rows.forEach((r,i)=>{ const t=r.t; h+='<tr><td>'+(i+1)+'</td><td>'+fdate(t.date)+'</td><td>'+esc(t.desc||'')+(isMut(t)?' <span class="tag a">mutasi</span>':'')+(t.party?'<div class="small muted">'+esc(t.party)+'</div>':'')+'</td><td class="small">'+txNo(t)+txBuktiLink(t)+'</td><td class="num">'+(t.type==='in'?fmt(t.amount):'')+'</td><td class="num">'+(t.type==='out'?fmt(t.amount):'')+'</td><td class="num"><b>'+fmt(r.bal)+'</b></td><td>'+txActions(t.id)+'</td></tr>'; });
+  h+='<tr><td colspan="5"><b>Jumlah</b></td><td class="num"><b>'+fmt(deb)+'</b></td><td class="num"><b>'+fmt(kre)+'</b></td><td class="num"><b>'+fmt(last)+'</b></td><td></td></tr>';
+  h+='</tbody></table>';
+  }
+  h+='<div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">'+
+  '<label class="small">Saldo rekening koran bulan terpilih (Rp)</label><input id="f-statement" type="number" style="border:1px solid var(--line);border-radius:8px;padding:7px 10px;width:220px" value="'+stmt+'">'+
+  '<button class="btn sm" onclick="saveStatement()">Simpan rekonsiliasi</button>'+
+  '<span class="small">Selisih BB − koran: <b>'+fmt(last-stmt)+'</b> (0 berarti saldo cocok)</span></div>';
+  h+=sigScreen(['Kepala Sekolah','Ketua P2SP','Bendahara P2SP']);
+  h+='<div class="small muted" style="margin-top:14px">Ketentuan Buku Bank: (1) mencatat seluruh transaksi bank baik penerimaan maupun pengeluaran; (2) dicatat sesuai tanggal kejadian (tanggal pengambilan/pembukuan); (3) setiap akhir bulan saldo BB harus dicocokkan dengan Rekening Koran; (4) pada akhir kegiatan BB wajib ditutup; (5) baris bertanda <span class="tag a">mutasi</span> adalah tarik tunai/setor kas internal — saldo rekening bergerak, tetapi bukan penerimaan maupun belanja BKU.</div></div>';
+  return h;
+}
+function saveStatement(){
+  const el=$('#f-statement'); const k=S.uiMonth||'ALL';
+  S.recon=S.recon||{}; S.recon[k]=S.recon[k]||{}; S.recon[k].statement=Number(el?el.value:0);
+  save(); toast('Rekonsiliasi rekening koran tersimpan','ok'); route();
+}
+function bookCash(){
+  const rows=running(filterTx('cash'));
+  const deb=rows.filter(r=>r.t.type==='in').reduce((a,r)=>a+Number(r.t.amount||0),0);
+  const kre=rows.filter(r=>r.t.type==='out').reduce((a,r)=>a+Number(r.t.amount||0),0);
+  const last=rows.length?rows[rows.length-1].bal:0;
+  let h='<div class="card"><h2>Buku Pembantu Kas Tunai (BPKT) <span class="hint">transaksi tunai bendahara</span><span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">'+actionBtns('cash')+'</span></h2>';
+  h+=monthFilterBar();
+  h+=bookHead(S.meta,'<div><b>Fungsi</b> : seluruh transaksi tunai di bendahara</div>');
+  if(!rows.length) h+='<div class="empty">Belum ada transaksi tunai. Gunakan buku ini untuk pembayaran kecil secara tunai; pembayaran besar sebaiknya melalui transfer (Buku Bank).</div>';
+  else{
+  h+='<table class="btable"><thead><tr><th style="width:34px">No</th><th style="width:82px">Tanggal</th><th>Uraian</th><th>No. Bukti</th><th class="num">Debet/Penerimaan (Rp)</th><th class="num">Kredit/Pengeluaran (Rp)</th><th class="num">Saldo (Rp)</th><th style="width:92px">Aksi</th></tr></thead><tbody>';
+  rows.forEach((r,i)=>{ const t=r.t; h+='<tr><td>'+(i+1)+'</td><td>'+fdate(t.date)+'</td><td>'+esc(t.desc||'')+(isMut(t)?' <span class="tag a">mutasi</span>':'')+(t.party?'<div class="small muted">'+esc(t.party)+'</div>':'')+'</td><td class="small">'+txNo(t)+txBuktiLink(t)+'</td><td class="num">'+(t.type==='in'?fmt(t.amount):'')+'</td><td class="num">'+(t.type==='out'?fmt(t.amount):'')+'</td><td class="num"><b>'+fmt(r.bal)+'</b></td><td>'+txActions(t.id)+'</td></tr>'; });
+  h+='<tr><td colspan="5"><b>Jumlah</b></td><td class="num"><b>'+fmt(deb)+'</b></td><td class="num"><b>'+fmt(kre)+'</b></td><td class="num"><b>'+fmt(last)+'</b></td><td></td></tr>';
+  h+='</tbody></table>';
+  }
+  h+=sigScreen(['Kepala Sekolah','Ketua P2SP','Bendahara P2SP']);
+  h+='<div class="small muted" style="margin-top:14px">Ketentuan BPKT: (1) mencatat seluruh transaksi tunai; (2) saldo tunai akhir bulan dituangkan dalam penutupan BKU setiap akhir bulan; (3) pada akhir kegiatan BPKT wajib ditutup; (4) catat sesuai tanggal kejadian; jaga nominal saldo tunai harian tetap aman — dana yang belum dipakai sebaiknya disimpan di rekening, tidak dibawa tunai dalam jumlah besar; (5) baris bertanda <span class="tag a">mutasi</span> adalah uang tunai hasil tarik tunai dari bank atau setor kembali ke bank — bukan penerimaan/belanja BKU.</div></div>';
+  return h;
+}
+function bookClose(){
+  const months=[...new Set(S.tx.map(t=>(t.date||'').slice(0,7)).filter(Boolean))].sort();
+  let h='<div class="card"><h2>Penutupan buku per bulan <span class="hint">BKU, Buku Bank, dan BPKT ditutup setiap akhir bulan</span></h2>';
+  if(!months.length) h+='<div class="empty">Belum ada transaksi bulanan. Setelah pencatatan, rekap bulan dan tombol penutupan tampil di sini.</div>';
+  else{
+  h+='<table class="btable"><thead><tr><th>Bulan</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo Buku Bank</th><th class="num">Saldo Kas Tunai</th><th class="num">Saldo Kas Umum</th><th>Status / tindakan</th></tr></thead><tbody>';
+  months.forEach(k=>{
+    const tin=S.tx.filter(t=>!isMut(t)&&t.type==='in'&&(t.date||'').slice(0,7)===k).reduce((a,t)=>a+Number(t.amount||0),0);
+    const tout=S.tx.filter(t=>!isMut(t)&&t.type==='out'&&(t.date||'').slice(0,7)===k).reduce((a,t)=>a+Number(t.amount||0),0);
+    const closed=(S.closed[k]||{}).closed;
+    h+='<tr><td>'+monthKeyLabel(k)+'</td><td class="num">'+fmt(tin)+'</td><td class="num">'+fmt(tout)+'</td><td class="num">'+fmt(monthEndSaldo('bank',k))+'</td><td class="num">'+fmt(monthEndSaldo('cash',k))+'</td><td class="num"><b>'+fmt(monthEndSaldo(null,k))+'</b></td><td>'+(closed?'<span class="tag g">Ditutup '+esc((S.closed[k]||{}).date||'')+'</span>':'<button class="btn sm" onclick="closeMonth(\''+k+'\')">Tutup bulan ini</button>')+'</td></tr>';
+  });
+  h+='</tbody></table>';
+  }
+  h+='<div class="small muted" style="margin-top:12px">Alur penutupan: saldo tunai BPKT akhir bulan dituangkan ke penutupan BKU; saldo Buku Bank dicocokkan dengan rekening koran; pada penutupan BKU saldo (a) = saldo Buku Bank (b1) + saldo BPKT (b2). Pada akhir kegiatan seluruh buku wajib ditutup sebagai bagian LPJ.</div></div>';
+  h+='<div class="card"><h2>Bukti pendukung pembayaran barang/jasa</h2>'+
+    '<div class="chk"><div style="flex:1"><b class="small">Kuitansi / faktur / nota</b><div class="meta">Kuitansi ditandatangani penyedia barang/jasa dan dibubuhi stempel perusahaan/toko, atau faktur/nota penjual sebagai lampiran kuitansi. Pembuatan nota/kuitansi sendiri tidak dibenarkan.</div></div></div>'+
+    '<div class="chk"><div style="flex:1"><b class="small">Bea meterai</b><div class="meta">Kuitansi senilai Rp5.000.000 ke atas memakai meterai Rp10.000; di bawah itu tidak wajib.</div></div></div>'+
+    '<div class="chk"><div style="flex:1"><b class="small">Cara pembayaran</b><div class="meta">Pembayaran besar diutamakan lewat transfer atas rekening dana program; dana tidak boleh dibungakan atau dipindahkan ke rekening pribadi. Sisa dana tidak terpakai disetor ke rekening kas negara (PNBP) melalui SIMPONI.</div></div></div></div>';
+  return h;
+}
+function closeMonth(k){ S.closed=S.closed||{}; S.closed[k]={closed:true,date:new Date().toISOString().slice(0,10)}; save(); toast('Bulan '+monthKeyLabel(k)+' ditutup dalam pembukuan','ok'); route(); }
+function bindKeuangan(){ const el=$('#f-month'); if(el) el.addEventListener('change',()=>{ S.uiMonth=el.value; save(); route(); }); }
+function txForm(id, defAcc){
+  const t=S.tx.find(x=>x.id===id)||{};
+  const defAccount=t.account||(defAcc==='cash'?'cash':'bank');
+  const curAttach=t.buktiFileId?
+    '<div class="field full"><label>Lampiran nota/kwitansi saat ini</label>'+
+    '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">'+
+    '<a href="'+esc(t.buktiFileUrl||'#')+'" target="_blank"><img class="bukti-big" src="'+esc(t.buktiThumb||t.buktiFileUrl||'')+'" alt="foto bukti"></a>'+
+    '<label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="tx-bukti-del"> Hapus lampiran foto ini</label></div>'+
+    '<div class="small muted">Berkas: '+esc(t.buktiFileName||'')+' (tersimpan di Google Drive)</div></div>':'';
+  openModal(id?'Ubah Transaksi BKU':'Catat Transaksi Baru (BKU)',
+    '<div class="form-grid">'+
+    '<div class="field"><label>Tanggal kejadian</label><input type="date" name="date" value="'+iso(t.date||new Date().toISOString().slice(0,10))+'"></div>'+
+    sel('account',defAccount,[{v:'bank',t:'Buku Bank (rekening dana)'},{v:'cash',t:'Kas Tunai — BPKT'}],false,'Buku pembantu')+
+    sel('type',t.type||'out',[{v:'in',t:'Penerimaan (debet/masuk)'},{v:'out',t:'Pengeluaran (kredit/keluar)'}],false,'Jenis transaksi')+
+    '<div class="field full"><label class="chk" style="margin:0"><input type="checkbox" id="tx-mutasi" name="mutasi" '+(isMut(t)?'checked':'')+'><span><b class="small">Mutasi internal bank ↔ kas (tarik tunai / setor kas)</b><div class="small muted">Centang bila baris ini hanya memindahkan uang antara rekening dan kas tunai. Mutasi TIDAK dihitung sebagai penerimaan maupun belanja BKU. Untuk pencatatan berpasangan otomatis (BB + BPKT sekaligus), gunakan tombol "Tarik tunai bank→kas" atau "Setor kas→bank" di atas tabel buku.</div></span></label></div>'+
+    sel('tranche',t.tranche||'-',[{v:'-',t:'Tanpa tahap'},{v:'I',t:'Dana Tahap I'},{v:'II',t:'Dana Tahap II'}],false,'Tahap pencairan')+
+    sel('category',t.category||'fisik',TX_CATS,false,'Jenis belanja (pengeluaran) — nonaktif bila mutasi')+
+    input('noBukti',t.noBukti||t.docName||'','text','No. bukti (diisi manual): nota / kuitansi / SPK / NTPN / bukti transfer')+
+    input('party',t.party||'','text','Pihak / penyedia penerima')+
+    '<div class="field"><label>Jumlah (Rp)</label><input name="amount" type="number" value="'+(t.amount??'')+'"></div>'+
+    '<div class="field full"><label>Uraian / keterangan transaksi</label><textarea name="desc">'+esc(t.desc||'')+'</textarea></div>'+
+    curAttach+
+    '<div class="field full"><label>Foto nota / kuitansi / bukti transfer (opsional — otomatis tersimpan di Google Drive)</label><input type="file" id="tx-bukti-file" accept="image/*"><div class="small muted">Bila nomor bukti tidak diketahui atau tidak tertulis, lampirkan foto nota/kwitansi sebagai bukti pendukung transaksi.</div></div></div>',
+    'Simpan ke BKU',fd=>{
+      const mutasi=fd.get('mutasi')==='on';
+      const rec={date:String(fd.get('date')||'').slice(0,10),account:fd.get('account'),type:fd.get('type'),tranche:fd.get('tranche'),category:mutasi?'':(fd.get('category')||'fisik'),mutasi:mutasi,noBukti:String(fd.get('noBukti')||'').trim(),docName:String(fd.get('noBukti')||'').trim(),party:String(fd.get('party')||'').trim(),amount:Number(fd.get('amount')||0),desc:String(fd.get('desc')||'').trim()};
+      if(!rec.date||rec.amount<=0){ toast('Tanggal dan jumlah (>0) wajib diisi','err'); return false; }
+      const fileEl=document.getElementById('tx-bukti-file');
+      const file=fileEl&&fileEl.files&&fileEl.files[0];
+      const delEl=document.getElementById('tx-bukti-del');
+      const delAttach=!!(delEl&&delEl.checked);
+      closeModal();
+      const commit=extra=>{
+        Object.assign(rec,extra||{});
+        if(id) Object.assign(S.tx.find(x=>x.id===id),rec); else { rec.id=uid(); S.tx.push(rec); }
+        save(); toast('Transaksi tersimpan pada buku yang dipilih','ok'); route();
+      };
+      if(file){
+        if(!(window.google&&google.script&&google.script.run)){ toast('Layanan server tidak tersedia di halaman ini; buka lewat URL Deploy Apps Script','err'); commit(); return false; }
+        toast('Mengunggah foto nota/kwitansi ke Drive…','');
+        compressImage(file,dataUrl=>{
+          google.script.run
+            .withSuccessHandler(res=>{
+              if(!res||res.ok===false){ toast('Gagal mengunggah foto bukti: '+((res&&res.message)||'kesalahan server — cek otorisasi Drive'),'err'); commit(); return; }
+              if(id&&t.buktiFileId) google.script.run.deleteFileById(t.buktiFileId);
+              commit({buktiFileId:res.fileId,buktiFileName:res.fileName,buktiFileUrl:res.fileUrl,buktiThumb:res.thumbUrl});
+            })
+            .withFailureHandler(err=>{ toast('Gagal mengunggah foto bukti: '+((err&&err.message)||err)+' — data teks tetap disimpan','err'); commit(); })
+            .uploadImage({dataUrl:dataUrl,name:file.name,kind:'bukti'});
+        });
+      } else if(id&&delAttach&&t.buktiFileId){
+        if(window.google&&google.script&&google.script.run) google.script.run.deleteFileById(t.buktiFileId);
+        commit({buktiFileId:'',buktiFileName:'',buktiFileUrl:'',buktiThumb:''});
+      } else commit();
+      return false;
+    });
+  const mchk=document.getElementById('tx-mutasi');
+  if(mchk){
+    const cat=document.querySelector('#mform [name=category]');
+    const sync=()=>{ if(cat) cat.disabled=mchk.checked; };
+    mchk.addEventListener('change',sync); sync();
+  }
+}
+function txActions(id){
+  return '<div class="tacts"><button class="btn sm" onclick="txForm(\''+id+'\')">Ubah</button><button class="btn sm d" onclick="delTx(\''+id+'\')">Hapus</button></div>';
+}
+function delTx(id){
+  const t=S.tx.find(x=>x.id===id);
+  const peers=t&&t.pairId?S.tx.filter(x=>x.pairId===t.pairId&&x.id!==id):[];
+  const label=t?('"'+(t.desc||t.noBukti||'transaksi')+'" ('+fmt(t.amount)+')'):'transaksi';
+  const msg=peers.length?('Hapus mutasi berpasangan ini beserta pasangannya ('+fmt(t.amount)+')? Saldo Buku Bank dan BPKT ikut menyesuaikan; total BKU tidak terpengaruh.'):('Hapus '+label+'? Saldo BKU, Buku Bank, dan BPKT ikut menyesuaikan.');
+  if(!confirm(msg)) return;
+  [t,...peers].forEach(x=>{ if(x&&x.buktiFileId&&window.google&&google.script&&google.script.run) google.script.run.deleteFileById(x.buktiFileId); });
+  const drop=new Set([id,...peers.map(x=>x.id)]);
+  S.tx=S.tx.filter(x=>!drop.has(x.id)); save(); toast(peers.length?'Transaksi mutasi berpasangan dihapus':'Transaksi dihapus dari pembukuan','ok'); route();
+}
+function exportBook(kind){
+  let head,rows,name;
+  if(kind==='bank'||kind==='cash'){
+    head=['No','Tanggal','Uraian','Pihak','No.Bukti','Penerimaan (Debet)','Pengeluaran (Kredit)','Saldo','Keterangan'];
+    const data=running(filterTx(kind==='bank'?'bank':'cash'));
+    rows=data.map((r,i)=>[i+1,r.t.date,r.t.desc,r.t.party,r.t.noBukti||r.t.docName||'',r.t.type==='in'?r.t.amount:'',r.t.type==='out'?r.t.amount:'',r.bal,isMut(r.t)?'Mutasi internal bank ↔ kas (bukan penerimaan/belanja BKU)':'']);
+    name=kind==='bank'?'Buku_Bank_BB_RevitSMP.csv':'BPKT_Kas_Tunai_RevitSMP.csv';
+  } else {
+    head=['Tanggal','Buku','Jenis','Tahap','Jenis Belanja','Uraian','Pihak','No.Bukti','Jumlah'];
+    rows=filterTx(null).filter(t=>!isMut(t)).map(t=>[t.date,t.account==='bank'?'Bank':'Tunai',t.type,t.tranche,catName(t.category),t.desc,t.party,t.noBukti||t.docName||'',t.amount]);
+    name='Buku_Kas_Umum_BKU_RevitSMP.csv';
+  }
+  const csv=[head,...rows].map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(';')).join('\n');
+  downloadFile(name,csv,'text/csv;charset=utf-8');
+  toast('CSV '+name+' diunduh','ok');
+}
+/* ---------- Cetak mengikuti format resmi panduan SMP 2026 ---------- */
+function prnMoney(n){ return fmt(n); }
+function prnBuktiNo(t){
+  const no=esc(t.noBukti||t.docName||'');
+  return no+(t.buktiFileId?' [foto]':'');
+}
+function prnTitle(main, sub){
+  return '<div style="text-align:center;line-height:1.4"><div style="font-weight:bold;font-size:12pt">'+main+'</div>'+
+  '<div style="font-size:10pt">'+esc(sub||'Bantuan Revitalisasi Satuan Pendidikan SMP TA 2026')+'</div></div>';
+}
+function prnSchoolBlock(){
+  const m=S.meta;
+  const rows=[
+    ['Nama Sekolah', m.schoolName, 'NPSN', m.npsn],
+    ['Kabupaten/Kota', m.regency, 'Provinsi', m.province]
+  ];
+  let h='<table style="width:100%;font-size:10pt;border-collapse:collapse;margin:6px 0">';
+  rows.forEach(function(r){ h+='<tr><td style="width:20%">'+r[0]+'</td><td style="width:30%">: '+esc(r[1]||'—')+'</td><td style="width:18%">'+r[2]+'</td><td>: '+esc(r[3]||'—')+'</td></tr>'; });
+  return h+'</table>';
+}
+function prnSig(){
+  const n=sigNames();
+  const place=S.meta.regency?esc(S.meta.regency):'...........................';
+  return '<table style="width:100%;font-size:10pt;margin-top:26px;border-collapse:collapse"><tr>'+
+    '<td style="width:34%;text-align:center">Kepala Satuan Pendidikan</td>'+
+    '<td style="width:33%;text-align:center">Mengetahui,<br>Ketua P2SP</td>'+
+    '<td style="width:33%;text-align:center">'+place+', .................... 2026<br>Bendahara</td></tr>'+
+    '<tr><td style="height:48px"></td><td></td><td></td></tr>'+
+    '<tr><td style="text-align:center">( '+esc(n.kepala||'......................................')+' )</td>'+
+    '<td style="text-align:center">( '+esc(n.ketua||'......................................')+' )</td>'+
+    '<td style="text-align:center">( '+esc(n.bend||'......................................')+' )</td></tr></table>';
+}
+function printBook(kind){
+  const m=S.meta; let inner='<div style="font-family:Arial,sans-serif;font-size:10pt;color:#000;padding:8px">';
+  if(kind==='bku'){
+    const rows=filterTx(null), ins=rows.filter(t=>!isMut(t)&&t.type==='in'), outs=rows.filter(t=>!isMut(t)&&t.type==='out');
+    const ti=ins.reduce((a,t)=>a+Number(t.amount||0),0), to=outs.reduce((a,t)=>a+Number(t.amount||0),0);
+    inner+=prnTitle('BUKU KAS UMUM',(m.schoolName?m.schoolName+' — ':'')+'Bantuan Revitalisasi Satuan Pendidikan SMP TA 2026');
+    inner+='<div style="text-align:center;font-size:10pt;font-weight:bold;margin:2px 0 8px">Bulan : '+esc(monthLabel())+'</div>';
+    const nrow=Math.max(ins.length,outs.length);
+    let inBody='', outBody='';
+    for(let i=0;i<nrow;i++){
+      const tin=ins[i], tou=outs[i];
+      inBody+=tin?'<tr><td style="border:1px solid #000;text-align:center">'+(i+1)+'</td><td style="border:1px solid #000">'+fdate(tin.date)+'</td><td style="border:1px solid #000">'+esc(tin.desc||'Penerimaan dana')+'</td><td style="border:1px solid #000">'+prnBuktiNo(tin)+'</td><td style="border:1px solid #000;text-align:right">'+prnMoney(tin.amount)+'</td></tr>'
+        :'<tr><td style="border:1px solid #000">'+(i+1)+'</td><td style="border:1px solid #000"></td><td style="border:1px solid #000"></td><td style="border:1px solid #000"></td><td style="border:1px solid #000"></td></tr>';
+      outBody+=tou?'<tr><td style="border:1px solid #000;text-align:center">'+(i+1)+'</td><td style="border:1px solid #000">'+fdate(tou.date)+'</td><td style="border:1px solid #000">'+esc(tou.desc||'')+'</td><td style="border:1px solid #000;text-align:right">'+prnMoney(tou.amount)+'</td><td style="border:1px solid #000">'+prnBuktiNo(tou)+'</td><td style="border:1px solid #000">'+esc(catName(tou.category))+'</td><td style="border:1px solid #000;text-align:right">'+prnMoney(tou.amount)+'</td></tr>'
+        :'<tr><td style="border:1px solid #000">'+(i+1)+'</td><td style="border:1px solid #000"></td><td style="border:1px solid #000"></td><td style="border:1px solid #000"></td><td style="border:1px solid #000"></td><td style="border:1px solid #000"></td><td style="border:1px solid #000"></td></tr>';
+    }
+    inner+='<table style="width:100%;border-collapse:collapse"><tr>'+
+    '<td style="width:50%;vertical-align:top"><table style="width:100%;border-collapse:collapse"><thead>'+
+    '<tr><th colspan="5" style="border:1px solid #000;text-align:center;font-weight:bold">PENERIMAAN</th></tr>'+
+    '<tr><th style="border:1px solid #000">No</th><th style="border:1px solid #000">Tanggal</th><th style="border:1px solid #000">Uraian</th><th style="border:1px solid #000">No Bukti</th><th style="border:1px solid #000">Jumlah (Rp)</th></tr></thead><tbody>'+
+    inBody+'<tr><td colspan="4" style="border:1px solid #000;text-align:right;font-weight:bold">Total Penerimaan</td><td style="border:1px solid #000;text-align:right;font-weight:bold">'+prnMoney(ti)+'</td></tr></tbody></table></td>'+
+    '<td style="width:50%;vertical-align:top;padding-left:6px"><table style="width:100%;border-collapse:collapse"><thead>'+
+    '<tr><th colspan="7" style="border:1px solid #000;text-align:center;font-weight:bold">PENGELUARAN</th></tr>'+
+    '<tr><th style="border:1px solid #000">No</th><th style="border:1px solid #000">Tanggal</th><th style="border:1px solid #000">Uraian</th><th style="border:1px solid #000">Jml (Rp)</th><th style="border:1px solid #000">No Bukti</th><th style="border:1px solid #000">Jenis Biaya</th><th style="border:1px solid #000">Jumlah (Rp)</th></tr></thead><tbody>'+
+    outBody+'<tr><td colspan="6" style="border:1px solid #000;text-align:right;font-weight:bold">Total Pengeluaran</td><td style="border:1px solid #000;text-align:right;font-weight:bold">'+prnMoney(to)+'</td></tr></tbody></table></td></tr></table>';
+    inner+='<p style="font-size:10pt;margin:10px 0">Pada hari ini ............ tanggal ............ Bulan ............ 2026 Buku Kas Umum ditutup dengan keadaan / posisi buku sebagai berikut:</p>';
+    inner+='<table style="width:100%;border-collapse:collapse"><tbody>'+
+    '<tr><td style="border:1px solid #000;width:62%">Saldo Buku Kas Umum</td><td style="border:1px solid #000;text-align:right">'+prnMoney(ti-to)+'</td></tr>'+
+    '<tr><td style="border:1px solid #000">Terdiri dari:</td><td style="border:1px solid #000"></td></tr>'+
+    '<tr><td style="border:1px solid #000;padding-left:18%">1. Saldo Bank</td><td style="border:1px solid #000;text-align:right">'+prnMoney(saldoBank())+'</td></tr>'+
+    '<tr><td style="border:1px solid #000;padding-left:18%">2. Saldo Kas Tunai</td><td style="border:1px solid #000;text-align:right">'+prnMoney(saldoCash())+'</td></tr>'+
+    '<tr><td style="border:1px solid #000">Perbedaan</td><td style="border:1px solid #000;text-align:right">'+prnMoney((ti-to)-(saldoBank()+saldoCash()))+'</td></tr>'+
+    '</tbody></table>';
+    inner+='<p style="font-size:9pt;color:#333;margin:6px 0">Catatan: penarikan tunai dari rekening dan penyetoran kas ke rekening (mutasi internal bank ↔ kas tunai) tidak dicantumkan sebagai Penerimaan/Pengeluaran BKU; mutasi dibukukan pada Buku Bank dan BPKT.</p>';
+    inner+=prnSig();
+  } else {
+    const account=kind==='bank'?'bank':'cash';
+    const data=running(filterTx(account));
+    const deb=data.filter(r=>r.t.type==='in').reduce((a,r)=>a+Number(r.t.amount||0),0);
+    const kre=data.filter(r=>r.t.type==='out').reduce((a,r)=>a+Number(r.t.amount||0),0);
+    const last=data.length?data[data.length-1].bal:0;
+    inner+=prnTitle(kind==='bank'?'BUKU BANK (BB)':'BUKU PEMBANTU KAS TUNAI',(m.schoolName?m.schoolName+' — ':'')+'Bantuan Revitalisasi Satuan Pendidikan SMP TA 2026');
+    inner+='<div style="text-align:center;font-size:10pt;margin:2px 0 6px">Bulan : '+esc(monthLabel())+'</div>';
+    inner+=prnSchoolBlock();
+    inner+='<table style="width:100%;border-collapse:collapse"><thead><tr>'+
+    '<th style="border:1px solid #000;width:5%">No</th><th style="border:1px solid #000">Tanggal</th><th style="border:1px solid #000">Uraian</th>'+
+    '<th style="border:1px solid #000">No Bukti</th><th style="border:1px solid #000">Debet (Rp.)</th><th style="border:1px solid #000">Kredit (Rp.)</th><th style="border:1px solid #000">Saldo (Rp.)</th></tr></thead><tbody>'+
+    data.map(function(r,i){ const t=r.t; return '<tr><td style="border:1px solid #000;text-align:center">'+(i+1)+'</td><td style="border:1px solid #000">'+fdate(t.date)+'</td><td style="border:1px solid #000">'+(isMut(t)?'[Mutasi] ':'')+esc(t.desc||'')+'</td><td style="border:1px solid #000">'+prnBuktiNo(t)+'</td><td style="border:1px solid #000;text-align:right">'+(t.type==='in'?prnMoney(t.amount):'')+'</td><td style="border:1px solid #000;text-align:right">'+(t.type==='out'?prnMoney(t.amount):'')+'</td><td style="border:1px solid #000;text-align:right">'+prnMoney(r.bal)+'</td></tr>'; }).join('')+
+    '<tr><td colspan="4" style="border:1px solid #000;font-weight:bold">Jumlah</td><td style="border:1px solid #000;text-align:right;font-weight:bold">'+prnMoney(deb)+'</td><td style="border:1px solid #000;text-align:right;font-weight:bold">'+prnMoney(kre)+'</td><td style="border:1px solid #000;text-align:right;font-weight:bold">'+prnMoney(last)+'</td></tr>'+
+    '</tbody></table>';
+    inner+=prnSig();
+  }
+  inner+='</div>';
+  $('#print-area').innerHTML=inner; window.print();
+}
+function downloadFile(name,content,mime){
+  const b=new Blob([content],{type:mime||'text/plain'}); const a=document.createElement('a');
+  a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),800);
+}
+
+/* ================= VIEW: PENGADAAN PBJ ================= */
+register('pengadaan','Pengadaan PBJ','Pengadaan barang/jasa sesuai Permendikbudristek No. 18 Tahun 2022 dan panduan SMP 2026', viewPengadaan, bindPengadaan);
+function pbjRule(amount){ let doc=PBJ_RULES.find(r=>amount<=r.max); let v=PBJ_VENDOR_RULES.find(r=>amount<=r.max); return {doc:doc.doc,minVendors:v.min,note:v.note}; }
+function viewPengadaan(){
+  let h='<div class="card"><h2>Ambang batas pengadaan <span class="hint">Permendikbudristek No. 18 Tahun 2022</span></h2>'+
+    '<table class="tbl"><thead><tr><th>Nilai belanja</th><th>Bukti/dukungan dokumen</th><th>Penetapan penyedia</th></tr></thead><tbody>'+
+    '<tr><td>s.d. Rp10.000.000</td><td>Nota pembelian / nota pembayaran dari penjual</td><td rowspan="3">'+PBJ_VENDOR_RULES.map(v=>'<div class="small" style="margin-bottom:6px"><b>'+(v.min===1?'Langsung (pilih penyedia)':('Minimal '+v.min+' calon penyedia'))+'</b><div class="muted">'+v.note+'</div></div>').join('')+'</td></tr>'+
+    '<tr><td>> Rp10.000.000 s.d Rp50.000.000</td><td>Kuitansi penyedia (meterai bila ≥ Rp5.000.000)</td></tr>'+
+    '<tr><td>> Rp50.000.000</td><td>Surat Perintah Kerja (SPK)</td></tr>'+
+    '</tbody></table>'+
+    '<div class="small muted" style="margin-top:8px">Pengadaan melalui SIPLah terdokumentasi otomatis dalam aplikasi. Belanja di luar SIPLah wajib menyimpan: dokumen perencanaan PBJ, hasil perbandingan harga, hasil negosiasi, surat pemesanan, hasil pemeriksaan barang, BA serah terima, dan bukti pembayaran.</div></div>';
+  h+='<div class="card"><h2>Daftar belanja / pengadaan <button class="btn sm p" style="margin-left:auto" onclick="procForm()">+ Catat pengadaan</button></h2>';
+  if(!S.procurement.length) h+='<div class="empty">Belum ada pengadaan tercatat. Setiap pembelian material, sewa jasa, dan honor tim dicatat di sini beserta dokumen pendukungnya.</div>';
+  else h+='<div style="overflow-x:auto"><table class="tbl"><colgroup><col style="width:10%"><col style="width:18%"><col style="width:10%"><col style="width:20%"><col style="width:12%"><col style="width:14%"><col style="width:16%"></colgroup><thead><tr><th>Tanggal</th><th>Penyedia</th><th>Metode</th><th>Uraian</th><th class="num">Nilai</th><th>Dokumen wajib</th><th>Kelengkapan</th></tr></thead><tbody>'+
+    S.procurement.map(p=>{ const rule=pbjRule(p.amount); const done=Object.values(p.docs||{}).filter(Boolean).length; return '<tr><td>'+fdate(p.date)+'</td><td>'+esc(p.vendor)+'</td><td>'+(p.method==='siplah'?'SIPLah':'Non-SIPLah')+'</td><td>'+esc(p.item)+'</td><td class="num">'+fmt(p.amount)+'</td><td class="small">'+esc(rule.doc)+'</td><td><span class="tag '+(done>=7?'g':'a')+'">'+done+'/7 berkas</span><div style="margin-top:6px;display:flex;gap:6px"><button class="btn sm" onclick="procForm(\''+p.id+'\')">Ubah</button><button class="btn sm d" onclick="delProc(\''+p.id+'\')">Hapus</button></div></td></tr>'; }).join('')+
+    '</tbody></table></div>';
+  h+='</div>';
+  return h;
+}
+function bindPengadaan(){}
+const PROC_DOCS=[['plan','Dokumen perencanaan PBJ'],['comparison','Hasil perbandingan harga'],['nego','Hasil negosiasi'],['order','Surat pemesanan / nota / kuitansi / SPK'],['inspection','Surat hasil pemeriksaan barang/jasa'],['ba','BA serah terima barang/jasa'],['payment','Bukti pembayaran (kuitansi/transfer)']];
+function procForm(id){
+  const p=S.procurement.find(x=>x.id===id)||{docs:{}};
+  const rule=pbjRule(Number(p.amount||0));
+  let body='<div class="form-grid">'+
+    '<div class="field"><label>Tanggal pengadaan</label><input type="date" name="date" value="'+iso(p.date||new Date().toISOString().slice(0,10))+'"></div>'+
+    sel('method',p.method||'non',[{v:'non',t:'Non-SIPLah'},{v:'siplah',t:'SIPLah'}],false,'Metode')+
+    input('vendor',p.vendor||'','text','Nama penyedia / toko / rekanan')+
+    input('item',p.item||'','text','Uraian barang/jasa')+
+    '<div class="field"><label>Nilai (Rp)</label><input name="amount" type="number" value="'+(p.amount??'')+'"></div>'+
+    '<div class="field"><label>Jumlah calon penyedia dibandingkan</label><input name="quotes" type="number" min="0" value="'+(p.quotes??'')+'"></div>'+
+    '<div class="field full"><label>Catatan (survei harga, lokasi, keterangan material)</label><textarea name="note">'+esc(p.note||'')+'</textarea></div></div>';
+  body+='<div style="margin-top:12px"><b class="small">Kelengkapan dokumen bukti belanja (luar SIPLah)</b><div id="proc-rule" class="small muted" style="margin:6px 0">Isi nilai untuk melihat dokumen wajib.</div><div class="form-grid" style="margin-top:8px">'+
+    PROC_DOCS.map(d=>'<label class="chk" style="margin:0"><input type="checkbox" name="doc_'+d[0]+'" '+(p.docs&&p.docs[d[0]]?'checked':'')+'><span><b class="small">'+d[1]+'</b></span></label>').join('')+
+    '</div></div>'+
+    '<label class="chk" style="margin-top:12px"><input type="checkbox" name="makeTx" '+(id?'':'checked')+'><span class="small">Sekalian catat pengeluaran ini ke BKU (Buku Bank/Tunai)</span></label>';
+  openModal(id?'Ubah Pengadaan':'Catat Pengadaan Baru',body,'Simpan pengadaan',fd=>{
+    const rec={date:String(fd.get('date')||'').slice(0,10),method:fd.get('method'),vendor:String(fd.get('vendor')||'').trim(),item:String(fd.get('item')||'').trim(),amount:Number(fd.get('amount')||0),quotes:Number(fd.get('quotes')||0),note:String(fd.get('note')||'').trim(),docs:{}};
+    PROC_DOCS.forEach(d=>rec.docs[d[0]]=fd.get('doc_'+d[0])?true:false);
+    if(!rec.vendor||!rec.item||rec.amount<=0){ toast('Penyedia, uraian, dan nilai wajib diisi','err'); return false; }
+    const r=pbjRule(rec.amount);
+    if(rec.method==='non' && rec.quotes<r.min){ toast('Aturan: untuk nilai ini minimal '+r.min+' calon penyedia. Sesuaikan jumlah perbandingan harga.','err'); return false; }
+    if(id){ Object.assign(S.procurement.find(x=>x.id===id),rec); } else { rec.id=uid(); S.procurement.push(rec); }
+    if(fd.get('makeTx') && !id){ S.tx.push({id:uid(),date:rec.date,account:'bank',type:'out',tranche:'-',category:'fisik',desc:'Pengadaan: '+rec.item,party:rec.vendor,amount:rec.amount,docName:r.doc,noBukti:r.doc,note:rec.note}); }
+    save(); toast('Pengadaan tersimpan','ok'); route();
+  });
+}
+function delProc(id){ if(!confirm('Hapus catatan pengadaan ini?')) return; S.procurement=S.procurement.filter(x=>x.id!==id); save(); route(); }
+
+/* ================= VIEW: PAJAK & SETOR ================= */
+register('pajak','Pajak & Setor','Pemungutan/pemotongan pajak belanja, e-billing, NTPN, dan penyetoran sisa dana (PNBP)', viewPajak, bindPajak);
+const PPH21_GOL=[{v:'iv',t:'PNS Golongan IV — 15%',r:15},{v:'iii',t:'PNS Golongan III — 5%',r:5},{v:'ii',t:'PNS Golongan II — 0% (tidak dipotong)',r:0},{v:'nonpns',t:'Non PNS — 5% × 50% = 2,5%',r:2.5}];
+function viewPajak(){
+  const totals={}; S.tax.forEach(t=>{ totals[t.kind]=(totals[t.kind]||0)+Number(t.amount||0); });
+  let h='<div class="grid g3">';
+  TAX_RULES.forEach(r=>{ const paid=S.tax.filter(t=>t.kind===r.kind&&t.status==='setor').reduce((a,t)=>a+Number(t.amount||0),0); h+='<div class="kpi"><div class="lbl">'+r.name+'</div><div class="val num">'+rp(totals[r.kind]||0)+'</div><div class="foot">Sudah disetor: '+rp(paid)+'</div></div>'; });
+  h+='</div>';
+  h+='<div class="card"><h2>Kalkulator potongan/pemungutan <button class="btn sm p" style="margin-left:auto" onclick="taxForm()">+ Catat pajak</button></h2>'+
+    '<div class="grid g3"><div class="field"><label>Jenis pajak</label><select id="tx-kind">'+TAX_RULES.map(r=>'<option value="'+r.kind+'">'+r.name+'</option>').join('')+'</select></div>'+
+    '<div class="field"><label>Dasar pengenaan (Rp)</label><input id="tx-base" type="number"></div>'+
+    '<div class="field" id="tx-extraWrap"><label id="tx-extraLabel">Tarif</label><input id="tx-extra" type="number" step="0.01"></div></div>'+
+    '<div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn p" onclick="calcTax()">Hitung potongan</button><b class="num" id="tx-out" style="font-size:18px;color:var(--primary-d)"></b><span class="small muted" id="tx-note"></span></div>'+
+    '<div id="tx-ruledesc" class="small muted" style="margin-top:10px"></div></div>';
+  h+='<div class="card"><h2>Buku pajak dan bukti setor (NTPN)</h2>';
+  if(!S.tax.length) h+='<div class="empty">Bel ada catatan pajak. Setiap pemungutan/pemotongan dicatat dan disetor dengan e-billing; NTPN menjadi bukti sah penerimaan negara.</div>';
+  else h+='<table class="tbl"><colgroup><col style="width:16%"><col style="width:20%"><col style="width:11%"><col style="width:8%"><col style="width:11%"><col style="width:13%"><col style="width:13%"><col style="width:8%"></colgroup><thead><tr><th>Jenis</th><th>Keterangan</th><th class="num">Dasar</th><th class="num">Tarif</th><th class="num">Potongan</th><th>No. e-billing</th><th>NTPN / tgl setor</th><th></th></tr></thead><tbody>'+
+    S.tax.map(t=>'<tr><td>'+esc(t.label||kindName(t.kind))+'</td><td>'+esc(t.note||'')+'</td><td class="num">'+fmt(t.base)+'</td><td class="num">'+(t.kind==='materai'?'—':t.rate+'%')+'</td><td class="num"><b>'+fmt(t.amount)+'</b></td><td class="small">'+esc(t.ebilling||'—')+'</td><td class="small">'+(t.status==='setor'?'<span class="tag g">Setor</span> ':'<span class="tag a">Draft</span> ')+esc(t.ntpn||'')+(t.payDate?'<div>'+fdate(t.payDate)+'</div>':'')+'</td><td><button class="btn sm" onclick="taxForm(\''+t.id+'\')">Ubah</button> <button class="btn sm d" onclick="delTax(\''+t.id+'\')">×</button></td></tr>').join('')+
+    '</tbody></table>';
+  h+='</div>';
+  h+='<div class="grid g2"><div class="card"><h2>Tata cara setor</h2>'+
+    '<div class="chk"><div style="flex:1"><b class="small">Pajak (PPh/PPN)</b><div class="meta">Terbitkan kode e-billing melalui aplikasi perpajakan; setor ke bank/kantor pos atau transfer; simpan NTPN sebagai bukti sah. Bisa dikonfirmasi ke KPPN/KPP setempat.</div></div></div>'+
+    '<div class="chk"><div style="flex:1"><b class="small">Sisa dana & bunga giro (PNBP)</b><div class="meta">Sisa dana bantuan yang tidak digunakan dan jasa giro/bunga bank disetor ke rekening kas negara melalui kode billing Sistem Informasi PNBP Online (SIMPONI), berkoordinasi dengan PPK sebelum penyetoran.</div></div></div>'+
+    '<div class="chk"><div style="flex:1"><b class="small">Larangan pengelolaan dana</b><div class="meta">Dana tidak dibungakan ke luar rekening kegiatan, tidak dipindahkan ke rekening pribadi, dan tidak dipecah faktur untuk menghindari ambang pajak.</div></div></div></div>';
+  h+='<div class="card"><h2>Rincian tarif resmi panduan SMP 2026</h2>'+
+    TAX_RULES.map(r=>'<div class="chk"><div style="flex:1"><b class="small">'+r.name+' — '+(r.kind==='materai'?'Rp10.000':r.rate+'%')+'</b><div class="meta"><b>Dasar:</b> '+r.base+'<br><b>Ketentuan:</b> '+r.scope+'</div></div></div>').join('')+
+    '<div class="small muted" style="margin-top:8px">SMP melalui SIPLah mengikuti ketentuan perpajakan platform; Direktorat SMP tidak memungut pajak dari bantuan. Kewajiban pemungutan melekat pada SMP Negeri selaku instansi pemerintah untuk transaksi di luar SIPLah.</div></div></div>';
+  return h;
+}
+function kindName(k){ const o=TAX_RULES.find(r=>r.kind===k); return o?o.name:k; }
+function bindPajak(){
+  const k=$('#tx-kind'); if(!k) return;
+  const desc=()=>{ const r=TAX_RULES.find(x=>x.kind===k.value); $('#tx-ruledesc').textContent=r.scope; $('#tx-note').textContent=r.base; };
+  k.addEventListener('change',()=>{ desc(); $('#tx-extra').value= k.value==='pph21'?5:(k.value==='materai'?10000:r_rate(k.value)); });
+  desc();
+}
+function r_rate(k){ const r=TAX_RULES.find(x=>x.kind===k); return r?r.rate:0; }
+function calcTax(){
+  const kind=$('#tx-kind').value, base=Number($('#tx-base').value||0);
+  let amt=0;
+  if(kind==='materai'){ amt= base>=5000000?10000:0; }
+  else { amt=base*Number($('#tx-extra').value||0)/100; }
+  $('#tx-out').textContent='Potongan: '+rp(amt);
+}
+function taxForm(id){
+  const t=S.tax.find(x=>x.id===id)||{};
+  openModal(id?'Ubah Catatan Pajak':'Catat Pemungutan/Pemotongan Pajak','<div class="form-grid">'+
+    sel('kind',t.kind||'pph22',TAX_RULES.map(r=>({v:r.kind,t:r.name})),false,'Jenis pajak')+
+    input('label',t.label||'','text','Uraian (mis. belanja ATK ke Toko Maju)')+
+    '<div class="field"><label>Dasar pengenaan (Rp)</label><input name="base" type="number" value="'+(t.base??'')+'"></div>'+
+    '<div class="field"><label>Tarif (%) — PPh21 dipilih berdasar golongan</label><input name="rate" type="number" step="0.01" value="'+(t.rate??r_rate(t.kind||'pph22'))+'"></div>'+
+    sel('status',t.status||'draft',[{v:'draft',t:'Draft / belum disetor'},{v:'setor',t:'Sudah disetor (NTPN)'}],false,'Status setor')+
+    input('ebilling',t.ebilling||'','text','Nomor kode e-billing')+
+    input('ntpn',t.ntpn||'','text','NTPN (bukti penerimaan negara)')+
+    '<div class="field"><label>Tanggal setor</label><input type="date" name="payDate" value="'+iso(t.payDate||'')+'"></div>'+
+    '<div class="field full"><label>Keterangan</label><textarea name="note">'+esc(t.note||'')+'</textarea></div></div>',
+    'Simpan pajak',fd=>{
+      const kind=fd.get('kind');
+      let base=Number(fd.get('base')||0), rate=Number(fd.get('rate')||0), amount;
+      if(kind==='materai'){ amount= base>=5000000?10000:0; rate=0; }
+      else amount=base*rate/100;
+      const rec={kind,label:String(fd.get('label')||'').trim(),base,rate,amount,status:fd.get('status'),ebilling:String(fd.get('ebilling')||'').trim(),ntpn:String(fd.get('ntpn')||'').trim(),payDate:String(fd.get('payDate')||'').slice(0,10),note:String(fd.get('note')||'').trim()};
+      if(amount<=0 && kind!=='materai'){ toast('Nilai potongan harus > 0','err'); return false; }
+      if(id) Object.assign(S.tax.find(x=>x.id===id),rec); else { rec.id=uid(); S.tax.push(rec); }
+      save(); toast('Catatan pajak tersimpan','ok'); route();
+    });
+}
+function delTax(id){ if(!confirm('Hapus catatan pajak ini?')) return; S.tax=S.tax.filter(x=>x.id!==id); save(); route(); }
+
+/* ================= VIEW: DOKUMENTASI ================= */
+register('dokumentasi','Dokumentasi','Foto/video sebelum, progres mingguan, dan akhir; arsip bukti pekerjaan untuk LPJ', viewDokumentasi, bindDokumentasi);
+const PHASES=[{v:'sebelum',t:'Sebelum pembangunan'},{v:'progres',t:'Progres mingguan'},{v:'akhir',t:'Pekerjaan akhir / BAST'},{v:'dokumen',t:'Dokumen pendukung'}];
+function viewDokumentasi(){
+  let h='<div class="grid g4">'+PHASES.map(p=>{ const n=S.photos.filter(x=>x.phase===p.v).length; return '<div class="kpi"><div class="lbl">'+p.t+'</div><div class="val num">'+n+'</div><div class="foot">'+(p.v==='sebelum'&&n===0?'Wajib minimal 1 foto sebelum':'')+(p.v==='akhir'&&n===0?'Wajib foto akhir 100%':'')+'</div></div>'; }).join('')+'</div>';
+  h+='<div class="card"><h2>Arsip foto kegiatan <button class="btn sm p" style="margin-left:auto" onclick="photoForm()">+ Unggah foto</button></h2>'+
+    '<div class="small muted" style="margin-bottom:10px">Dokumentasi wajib: kondisi sebelum pembangunan, kondisi tahap pekerjaan (mingguan), dan kondisi akhir. Foto akhir menjadi bagian laporan pertanggungjawaban kepada PPK.</div>';
+  if(!S.photos.length) h+='<div class="empty">Belum ada foto. Simpan foto sebelum, setiap progres mingguan, dan foto final hasil pekerjaan.</div>';
+  else PHASES.forEach(p=>{ const items=S.photos.filter(x=>x.phase===p.v); if(!items.length) return;
+    h+='<h2 style="font-size:13px;color:var(--muted);margin:14px 0 8px">'+p.t+' ('+items.length+')</h2><div class="gal">'+
+    items.map(ph=>{ const src=ph.thumbUrl||ph.fileUrl||''; const inner=src?'<a href="'+esc(ph.fileUrl||'#')+'" target="_blank"><img src="'+esc(src)+'" alt="foto kegiatan"></a>':'<div style="height:120px;display:grid;place-items:center;color:var(--muted);font-size:12px">Berkas tidak tersedia</div>';
+      return '<figure>'+inner+'<figcaption><b class="small">'+esc(ph.title)+'</b><div class="meta">'+fdate(ph.date)+(ph.week?' · Minggu '+ph.week:'')+'</div>'+(ph.note?'<div class="meta">'+esc(ph.note)+'</div>':'')+'<button class="btn sm d" style="margin-top:6px" onclick="delPhoto(\''+ph.id+'\')">Hapus</button></figcaption></figure>'; }).join('')+'</div>';
+  });
+  h+='</div>';
+  h+='<div class="card"><h2>Checklist dokumentasi laporan</h2>'+
+    '<div class="chk"><input type="checkbox" '+(photoCount('sebelum')>0?'checked disabled':'disabled')+'><div style="flex:1"><b class="small">Foto kondisi sebelum pembangunan</b><div class="meta">Bukti kondisi existing sebelum revitalisasi.</div></div></div>'+
+    '<div class="chk"><input type="checkbox" '+(photoCount('progres')>0?'checked disabled':'disabled')+'><div style="flex:1"><b class="small">Foto tahapan pekerjaan (minimal setiap minggu)</b><div class="meta">Dilampirkan pada laporan kemajuan minimal 50% untuk pengajuan Dana Tahap II.</div></div></div>'+
+    '<div class="chk"><input type="checkbox" '+(photoCount('akhir')>0?'checked disabled':'disabled')+'><div style="flex:1"><b class="small">Foto/video pekerjaan akhir 100%</b><div class="meta">Salah satu bagian LPJ akhir; dilengkapi as-built drawing oleh tim teknis perencana.</div></div></div>'+
+    '<div class="small muted" style="margin-top:8px">Video dapat dicatat keterangannya di judul/catatan; simpan berkas video terpisah dan catat nama filenya pada dokumen pendukung.</div></div>';
+  return h;
+}
+function photoCount(p){ return S.photos.filter(x=>x.phase===p).length; }
+function bindDokumentasi(){}
+function photoForm(){
+  openModal('Unggah Foto Kegiatan ke Google Drive','<div class="form-grid">'+
+    '<div class="field full"><label>Berkas foto (JPG/PNG — dikompresi otomatis lalu disimpan ke Drive)</label><input type="file" id="ph-file" accept="image/*"></div>'+
+    sel('phase','progres',PHASES,false,'Fase dokumentasi')+
+    input('week','','number','Minggu ke- (untuk foto progres)')+
+    '<div class="field"><label>Tanggal foto</label><input type="date" name="date" value="'+new Date().toISOString().slice(0,10)+'"></div>'+
+    input('title','','text','Judul / keterangan singkat')+
+    '<div class="field full"><label>Catatan detail</label><textarea name="note"></textarea></div></div>',
+    'Simpan foto ke Drive',fd=>{
+      const file=$('#ph-file').files[0];
+      if(!file){ toast('Pilih berkas foto terlebih dahulu','err'); return false; }
+      if(!(window.google&&google.script&&google.script.run)){ toast('Buka aplikasi lewat URL Deploy Apps Script agar foto tersimpan di Drive','err'); return false; }
+      closeModal();
+      compressImage(file,dataUrl=>{
+        toast('Mengunggah foto ke Drive…','');
+        google.script.run
+          .withSuccessHandler(res=>{
+            if(!res||res.ok===false){ toast('Gagal mengunggah foto: '+((res&&res.message)||'kesalahan server — cek otorisasi Drive'),'err'); return; }
+            S.photos.push({id:uid(),phase:fd.get('phase'),week:String(fd.get('week')||''),date:String(fd.get('date')||'').slice(0,10),title:String(fd.get('title')||'').trim()||file.name,note:String(fd.get('note')||'').trim(),fileId:res.fileId,fileName:res.fileName,fileUrl:res.fileUrl,thumbUrl:res.thumbUrl});
+            save(); toast('Foto tersimpan di folder Drive','ok'); route();
+          })
+          .withFailureHandler(err=>{ toast('Gagal mengunggah foto: '+((err&&err.message)||err),'err'); route(); })
+          .uploadImage({dataUrl:dataUrl,name:file.name,kind:'kegiatan'});
+      });
+      return false;
+    });
+}
+function compressImage(file,cb){
+  const url=URL.createObjectURL(file); const img=new Image();
+  img.onload=()=>{ const MAX=900; let w=img.width,h=img.height; if(w>MAX){ h=Math.round(h*MAX/w); w=MAX; }
+    const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(img,0,0,w,h);
+    URL.revokeObjectURL(url); cb(c.toDataURL('image/jpeg',0.72)); };
+  img.onerror=()=>{ URL.revokeObjectURL(url); toast('Gagal membaca gambar: gunakan berkas JPG/PNG (foto HEIC dari iPhone tidak didukung)','err'); };
+  img.src=url;
+}
+function delPhoto(id){ if(!confirm('Hapus foto ini? Berkas gambar di Google Drive ikut dihapus.') ) return; const ph=S.photos.find(x=>x.id===id); if(ph&&ph.fileId&&window.google&&google.script&&google.script.run) google.script.run.deleteFileById(ph.fileId); S.photos=S.photos.filter(x=>x.id!==id); save(); route(); }
+
+/* ================= BIND: DASHBOARD CHARTS ================= */
+function axisFmt(v){ if(v>=1e6) return (v/1e6).toFixed(0)+' jt'; if(v>=1e3) return (v/1e3).toFixed(0)+' rb'; return '0'; }
+function bindDashboard(){
+  const rab=rabTotals(), rea=realisasiByComp();
+  const c1=$('#ch-comp');
+  const hasR=Object.values(rab).some(v=>v>0)||['fisik','rencana','pengawasan','pengelolaan'].some(k=>(rea[k]||0)>0);
+  if(c1 && window.echarts && hasR){
+    echarts.init(c1).setOption({grid:{left:90,right:20,top:28,bottom:24},tooltip:{trigger:'axis',valueFormatter:v=>rp(v)},legend:{top:0,textStyle:{fontSize:11}},
+      xAxis:{type:'value',axisLabel:{formatter:axisFmt}},yAxis:{type:'category',data:['Fisik','Perencanaan','Pengawasan','Pengelolaan']},
+      series:[{name:'RAB',type:'bar',data:[rab.fisik,rab.rencana,rab.pengawasan,rab.pengelolaan],itemStyle:{color:'#9fc9c1'}},{name:'Realisasi',type:'bar',data:[rea.fisik||0,rea.rencana||0,rea.pengawasan||0,rea.pengelolaan||0],itemStyle:{color:'#0e6b5c'}}]});
+  } else if(c1){ c1.className='chart-na'; c1.textContent=window.echarts?'Belum ada data RAB/realisasi. Isi menu RAB dan catat transaksi keuangan.':'Grafik tidak termuat (mode offline); angka ringkas tampil pada kartu atas.'; }
+  const c2=$('#ch-cash');
+  const map={}; S.tx.forEach(t=>{ if(isMut(t)) return; const k=(t.date||'????').slice(0,7); map[k]=map[k]||{in:0,out:0}; map[k][t.type]+=Number(t.amount||0); });
+  const keys=Object.keys(map).sort();
+  if(c2 && window.echarts && keys.length){
+    echarts.init(c2).setOption({grid:{left:60,right:16,top:28,bottom:28},tooltip:{trigger:'axis',valueFormatter:v=>rp(v)},legend:{top:0,textStyle:{fontSize:11}},
+      xAxis:{type:'category',data:keys.map(k=>k.slice(5)+'/'+k.slice(0,4))},yAxis:{type:'value',axisLabel:{formatter:axisFmt}},
+      series:[{name:'Masuk',type:'bar',data:keys.map(k=>map[k].in),itemStyle:{color:'#15803d'}},{name:'Keluar',type:'bar',data:keys.map(k=>map[k].out),itemStyle:{color:'#b45309'}}]});
+  } else if(c2){ c2.className='chart-na'; c2.textContent=window.echarts?'Belum ada transaksi kas. Catat penerimaan dan pengeluaran di menu Keuangan.':'Grafik tidak termuat (mode offline).'; }
+}
+
+/* ================= VIEW: LPJ & LAPORAN ================= */
+register('lpj','LPJ & Laporan','Berkas persyaratan, laporan kemajuan 50%, laporan akhir 100%, BAST, dan rekap pertanggungjawaban', viewLPJ, bindLPJ);
+function viewLPJ(){
+  const progMax=S.progress.length?Math.max(...S.progress.map(p=>Number(p.actual||0))):0;
+  const awal=txIn(), dipakai=txOut(), sisa=awal-dipakai;
+  const disetor=Number(S.meta.sisaSetor||0)+Number(S.meta.bungaGiro||0);
+  const groups=[['persyaratan','Dokumen persyaratan penerima (sebelum PKS)'],['pelaksanaan','Dokumen pelaksanaan PBJ & konstruksi'],['laporan','Berkas laporan dan pertanggungjawaban']];
+  let h='<div class="grid g4">'+
+    kpi('Dana diterima',rp(awal),'b','Tahap I + Tahap II menurut Buku Bank')+
+    kpi('Dana digunakan',rp(dipakai),'','Seluruh pengeluaran tercatat di BKU')+
+    kpi('Sisa kas (bank + tunai)',rp(sisa),sisa<0?'warn':'','Dibukukan atau disetor ke kas negara bila tidak terpakai')+
+    kpi('Telah disetor (PNBP)',rp(disetor),'g','Sisa dana tak terpakai + bunga giro via SIMPONI')+'</div>';
+  h+='<div class="grid g2">';
+  h+='<div class="card"><h2>Laporan kemajuan minimal 50% (pengajuan Dana Tahap II)</h2>'+
+    lpjCond('Progres fisik ≥ 50%', progMax>=50, 'Progres tertinggi '+progMax+'% dari entri kurva S')+
+    lpjCond('Kuitansi bukti penerimaan Dana Tahap II (Dok. 13)', docDone('D13'),'Simpan status berkas di daftar dokumen bawah')+
+    lpjCond('Laporan Kemajuan Pekerjaan (Dok. 14) dilampiri foto', docDone('D14')&&photoCount('progres')>0,'Foto progres tersedia: '+photoCount('progres')+' berkas')+
+    '<div class="small muted" style="margin-top:6px">Laporan kemajuan dan kuitansi tahap II diunggah ke laman/aplikasi yang disediakan Direktorat SMP.</div></div>';
+  h+='<div class="card"><h2>Laporan akhir pekerjaan 100%</h2>'+
+    lpjCond('Pekerjaan selesai 100%', progMax>=100,'Progres tertinggi '+progMax+'%')+
+    lpjCond('BAST Pekerjaan untuk PPK (Dok. 18)', docDone('D18'),'Memuat: dana awal, digunakan, sisa, dan pernyataan bukti pengeluaran tersimpan')+
+    lpjCond('BAST Aset (Dok. 19) — negeri ke Dinas Pendidikan / swasta ke Yayasan', docDone('D19'),'Aset dibukukan sebagai Barang Milik Daerah/Yayasan')+
+    lpjCond('Foto/video akhir pekerjaan', photoCount('akhir')>0,'Foto akhir: '+photoCount('akhir')+' berkas')+
+    lpjCond('Bukti setor sisa dana / bunga giro (NTPN / SIMPONI)', docDone('SETOR'),'Wajib bila ada sisa dana tidak terpakai')+'</div></div>';
+  h+='<div class="card"><h2>Buku berkas pertanggungjawaban <span class="hint">centang saat berkas fisik/hasil pindaian tersimpan rapi</span></h2>';
+  groups.forEach(g=>{ h+='<h2 style="font-size:13px">'+g[1]+'</h2>';
+    S.docs.filter(d=>d.cat===g[0]).forEach(d=>{
+      h+='<div class="chk '+(d.done?'done':'')+'"><input type="checkbox" '+(d.done?'checked':'')+' onchange="toggleDoc(\''+d.id+'\')"><div style="flex:1"><b class="small">['+d.code+'] '+esc(d.name)+'</b>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:5px"><input class="small" style="border:1px solid var(--line);border-radius:8px;padding:4px 8px;min-width:220px" placeholder="Nama file / lokasi arsip" value="'+esc(d.fileName||'')+'" onchange="docFile(\''+d.id+'\',this.value)">'+
+      '<input type="date" style="border:1px solid var(--line);border-radius:8px;padding:4px 8px" value="'+iso(d.date||'')+'" onchange="docDate(\''+d.id+'\',this.value)"></div></div></div>';
+    });
+  });
+  h+='</div>';
+  h+='<div class="card"><h2>Isi data penyetoran sisa dana</h2><div class="form-grid">'+
+    '<div class="field"><label>Sisa dana disetor ke kas negara (Rp)</label><input id="m-sisa" type="number" value="'+(S.meta.sisaSetor||0)+'"></div>'+
+    '<div class="field"><label>Bunga giro / jasa giro disetor PNBP (Rp)</label><input id="m-bunga" type="number" value="'+(S.meta.bungaGiro||0)+'"></div>'+
+    '<div class="field full"><button class="btn p" onclick="saveSetoran()">Simpan data setoran</button></div></div></div>';
+  h+='<div class="card no-print"><h2>Cetak ringkasan LPJ</h2><p class="small muted">Mencetak ringkasan data sekolah, rekap dana, rekap pajak, dan status berkas untuk arsip P2SP. Dokumen resmi (BAST, kuitansi, faktur) tetap menggunakan format terlampir panduan dan ditandatangani pihak berwenang.</p><button class="btn p" onclick="printLPJ()">Cetak Ringkasan LPJ</button></div>';
+  return h;
+}
+function docDone(code){ const d=S.docs.find(x=>x.id===code); return !!(d&&d.done); }
+function lpjCond(label,ok,note){ return '<div class="chk '+(ok?'done':'')+'"><input type="checkbox" '+(ok?'checked disabled':'disabled')+'><div style="flex:1"><b class="small">'+label+'</b><div class="meta">'+esc(note||'')+'</div></div>'+(ok?'<span class="tag g">Siap</span>':'<span class="tag a">Perlu</span>')+'</div>'; }
+function bindLPJ(){}
+function toggleDoc(id){ const d=S.docs.find(x=>x.id===id); if(!d) return; d.done=!d.done; if(d.done&&!d.date) d.date=new Date().toISOString().slice(0,10); save(); route(); }
+function docFile(id,v){ const d=S.docs.find(x=>x.id===id); if(d){ d.fileName=v; save(); } }
+function docDate(id,v){ const d=S.docs.find(x=>x.id===id); if(d){ d.date=v; save(); } }
+function saveSetoran(){ S.meta.sisaSetor=Number($('#m-sisa').value||0); S.meta.bungaGiro=Number($('#m-bunga').value||0); save(); toast('Data setoran tersimpan','ok'); }
+function printLPJ(){
+  const m=S.meta, rab=rabTotals(), rea=realisasiByComp();
+  const rows=S.docs.map(d=>'<tr><td>'+d.code+'</td><td>'+esc(d.name)+'</td><td>'+(d.done?'Lengkap':'Belum')+'</td><td>'+esc(d.fileName||'')+'</td></tr>').join('');
+  const taxRows=S.tax.map(t=>'<tr><td>'+esc(kindName(t.kind))+'</td><td>'+esc(t.label||'')+'</td><td class="num">'+fmt(t.base)+'</td><td class="num">'+fmt(t.amount)+'</td><td>'+(t.status==='setor'?'Setor '+esc(t.ntpn||''):'Draft')+'</td></tr>').join('');
+  $('#print-area').innerHTML='<div style="font-family:sans-serif;padding:24px;color:#000"><h2 style="text-align:center;margin:0">RINGKASAN LAPORAN PERTANGGUNGJAWABAN<br>BANTUAN REVITALISASI SMP TAHUN ANGGARAN 2026</h2>'+
+  '<p style="text-align:center" class="small">Direktorat SMP — Kemendikdasmen · diolah oleh P2SP satuan pendidikan</p><hr>'+
+  '<table style="width:100%;font-size:13px;margin-bottom:16px"><tr><td style="width:34%">Nama Satuan Pendidikan</td><td>: '+esc(m.schoolName||'—')+'</td><td>NPSN</td><td>'+esc(m.npsn||'—')+'</td></tr>'+
+  '<tr><td>Kab/Kota · Provinsi</td><td>: '+esc(m.regency||'—')+' · '+esc(m.province||'—')+'</td><td>No. SK Penerima</td><td>'+esc(m.skNo||'—')+'</td></tr>'+
+  '<tr><td>No. PKS</td><td>: '+esc(m.pksNo||'—')+'</td><td>Nilai bantuan PKS</td><td>'+rp(m.totalGrant)+'</td></tr>'+
+  '<tr><td>Rekening penyaluran</td><td colspan="3">'+esc(m.bank||'')+' '+esc(m.bankBranch||'')+' · No. '+esc(m.accountNo||'')+' a.n. '+esc(m.accountName||'')+'</td></tr></table>'+
+  '<h3>Rekap keuangan</h3><table style="width:100%;border-collapse:collapse;font-size:13px" border="1"><tr><th>Uraian</th><th class="num">Jumlah (Rp)</th></tr>'+
+  '<tr><td>Dana diterima (Tahap I + II)</td><td class="num">'+fmt(txIn())+'</td></tr>'+
+  '<tr><td>Realisasi pengeluaran (BKU)</td><td class="num">'+fmt(txOut())+'</td></tr>'+
+  '<tr><td>Sisa dana</td><td class="num">'+fmt(txIn()-txOut())+'</td></tr>'+
+  '<tr><td>Sisa dana disetor ke kas negara</td><td class="num">'+fmt(Number(m.sisaSetor||0))+'</td></tr>'+
+  '<tr><td>Bunga/giro disetor PNBP</td><td class="num">'+fmt(Number(m.bungaGiro||0))+'</td></tr></table>'+
+  '<h3>Rekap komponen RAB vs realisasi</h3><table style="width:100%;border-collapse:collapse;font-size:13px" border="1"><tr><th>Komponen</th><th class="num">RAB</th><th class="num">Realisasi</th></tr>'+
+  ['fisik','rencana','pengawasan','pengelolaan'].map(k=>'<tr><td>'+COMP[k]+'</td><td class="num">'+fmt(rab[k])+'</td><td class="num">'+fmt(rea[k]||0)+'</td></tr>').join('')+'</table>'+
+  '<h3>Rekap pajak</h3><table style="width:100%;border-collapse:collapse;font-size:13px" border="1"><tr><th>Jenis</th><th>Keterangan</th><th class="num">Dasar</th><th class="num">Potongan</th><th>Status</th></tr>'+(taxRows||'<tr><td colspan="5">Belum ada catatan pajak.</td></tr>')+'</table>'+
+  '<h3>Status berkas</h3><table style="width:100%;border-collapse:collapse;font-size:12px" border="1"><tr><th>Kode</th><th>Dokumen</th><th>Status</th><th>Berkas</th></tr>'+rows+'</table>'+
+  '<p class="small" style="margin-top:20px">Dibuat oleh P2SP. Bukti asli (kuitansi, faktur, nota, faktur pajak, BKU, Buku Bank, BPKT) disimpan urut tanggal untuk pemeriksaan aparat pengawas fungsional.</p>'+
+  '<table style="width:100%;font-size:13px;margin-top:28px"><tr><td style="text-align:center">Bendahara P2SP</td><td style="text-align:center">Ketua P2SP</td><td style="text-align:center">Kepala Sekolah / Penanggung Jawab</td></tr><tr><td style="height:56px"></td><td></td><td></td></tr><tr><td style="text-align:center">(...........................)</td><td style="text-align:center">(...........................)</td><td style="text-align:center">(...........................)</td></tr></table></div>';
+  window.print();
+}
+
+/* ================= VIEW: PENGATURAN ================= */
+register('pengaturan','Pengaturan','Cadangan data, pemulihan, dan ringkasan ketentuan resmi program', viewPengaturan, bindPengaturan);
+function viewPengaturan(){
+  let h='<div class="grid g2">';
+  h+='<div class="card"><h2>Penyimpanan server (otomatis, tanpa ID manual)</h2>'+
+    '<p class="small muted">Data pembukuan otomatis tersimpan di Google Spreadsheet; foto kegiatan dan foto nota/kwitansi otomatis tersimpan di Google Drive. <b>Tidak ada penempelan link/ID Spreadsheet</b>: basis data ditetapkan di server aplikasi, lalu dibuka otomatis setiap aplikasi dibuka — di HP, laptop, maupun tablet. Data tidak disimpan di browser, sehingga semua perangkat membaca basis data yang sama dan perubahan antar-perangkat saling memperbarui.</p>'+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap" id="server-links">'+
+    (S._links&&S._links.spreadsheetUrl?'<a class="btn s" target="_blank" href="'+esc(S._links.spreadsheetUrl)+'">Buka Spreadsheet data</a>':'<span class="btn s" style="opacity:.6">Spreadsheet dimuat…</span>')+
+    (S._links&&S._links.folderUrl?'<a class="btn s" target="_blank" href="'+esc(S._links.folderUrl)+'">Buka folder Drive (foto & bukti)</a>':'')+
+    '</div>'+
+    '<div style="margin-top:10px"><button class="btn s" onclick="publicCheck()">Cek data Spreadsheet langsung (tanpa server)</button></div>'+
+    '<div id="server-info" class="small muted" style="margin-top:10px">Memeriksa basis data aktif…</div>'+
+    '<div id="public-info" class="small muted" style="margin-top:8px"></div>'+
+    '<div class="small muted" style="margin-top:10px">Satu proyek Apps Script memakai satu Spreadsheet dan satu folder Drive. Pemulihan file lama cukup lewat ekspor/impor JSON pada kartu cadangan di bawah; tidak ada kolom tempel link/ID di tampilan pengguna. Tombol cek langsung membaca Spreadsheet publik tanpa Apps Script: bila tombol ini menemukan baris sedangkan aplikasi kosong, data aman dan penyebabnya pengaturan/deployment.</div></div>';
+  h+='<div class="card"><h2>Cadangan & pemulihan data (JSON)</h2>'+
+    '<p class="small muted">Spreadsheet & Drive menjadi sumber utama. Ekspor JSON secara berkala (mis. tiap akhir bulan) sebagai cadangan, lalu simpan bersama berkas kertas.</p>'+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn p" onclick="exportJSON()">Ekspor cadangan (JSON)</button><button class="btn" onclick="$(\'file-import\').click()">Impor cadangan</button><input type="file" id="file-import" accept="application/json" style="display:none" onchange="importJSON(event)"><button class="btn d" onclick="resetAll()">Kosongkan data pembukuan</button></div>'+
+    '<div class="small muted" style="margin-top:10px">Impor menggantikan seluruh data di Spreadsheet. Berkas foto di Drive tidak dihapus oleh impor; hapus foto satu per satu lewat menu Dokumentasi atau Keuangan bila perlu.</div></div>';
+  h+='<div class="card"><h2>Ketentuan waktu utama (PKS & panduan 2026)</h2>'+
+    '<div class="chk"><div style="flex:1"><b class="small">Mulai pekerjaan</b><div class="meta">Paling lama 7 hari kalender setelah Dana Tahap I masuk rekening sekolah (SPTJM).</div></div></div>'+
+    '<div class="chk"><div style="flex:1"><b class="small">Penggunaan dana pelaksanaan</b><div class="meta">Paling lama 14 hari kerja setelah dana masuk rekening (Pasal 4 PKS).</div></div></div>'+
+    '<div class="chk"><div style="flex:1"><b class="small">LPJ akhir</b><div class="meta">Disampaikan paling lama 14 hari kerja setelah pekerjaan selesai 100%.</div></div></div>'+
+    '<div class="chk"><div style="flex:1"><b class="small">Laporan kemajuan</b><div class="meta">Minimal 50% disertai kuitansi bukti penerimaan dan foto, sebagai dasar pencairan Dana Tahap II.</div></div></div>'+
+    '<div class="chk"><div style="flex:1"><b class="small">Penutupan pembukuan</b><div class="meta">BKU ditutup tiap akhir bulan; Buku Bank dicocokkan dengan rekening koran; seluruh dokumen keuangan disusun urut tanggal kejadian.</div></div></div></div>';
+  h+='</div>';
+  h+='<div class="card"><h2>Ringkasan aturan pajak & pengadaan</h2><div class="grid g2">'+
+    '<div><table class="tbl"><thead><tr><th>Pajak</th><th>Tarif / ketentuan</th></tr></thead><tbody>'+
+    TAX_RULES.map(r=>'<tr><td>'+r.name+'</td><td class="small">'+r.scope+'</td></tr>').join('')+'</tbody></table></div>'+
+    '<div><table class="tbl"><thead><tr><th>Nilai belanja</th><th>Dokumen & penyedia</th></tr></thead><tbody>'+
+    '<tr><td>s.d. Rp10.000.000</td><td class="small">Nota pembelian; penyedia dapat langsung dipilih</td></tr>'+
+    '<tr><td>>10jt s.d 50jt</td><td class="small">Kuitansi; ≤50jt langsung pilih penyedia</td></tr>'+
+    '<tr><td>>50jt s.d 200jt</td><td class="small">Minimal 2 perbandingan harga; kuitansi/SPK</td></tr>'+
+    '<tr><td>>200jt</td><td class="small">Minimal 3 calon penyedia; SPK</td></tr>'+
+    '</tbody></table></div></div></div>';
+  h+='<div class="card"><h2>Layanan pengaduan & sumber acuan</h2>'+
+    '<div class="small">Subdit Fasilitasi Sarana Prasarana dan Tata Kelola, Direktorat SMP — Kemendikdasmen<br>Email: <b>sarpras.ditsmp@kemdikdasmen.go.id</b><br>Alamat surat: SARPRAS TAKOLA SMP, PO. BOX 1040-JKS-12010</div>'+
+    '<div class="small muted" style="margin-top:8px">Acuan: Kepdirjen PAUD Dikdasmen No. 35 Tahun 2026 — Panduan Pelaksanaan Bantuan Pemerintah Program Revitalisasi Satuan Pendidikan SMP TA 2026; Permendikdasmen No. 19 Tahun 2025; Permendikbudristek No. 18 Tahun 2022; Inpres No. 7 Tahun 2025.</div></div>';
+  return h;
+}
+function bindPengaturan(){ loadStorageInfo(); publicCheck(); }
+function exportJSON(){ downloadFile('cadangan_revit_smp_'+new Date().toISOString().slice(0,10)+'.json', JSON.stringify(S,null,2),'application/json'); toast('Cadangan JSON diunduh','ok'); }
+function importJSON(ev){
+  const f=ev.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ const data=JSON.parse(r.result); if(!data.meta||!Array.isArray(data.tx)) throw new Error('format'); S=Object.assign(defaultState(),data); normalizeState(); persistDone(()=>{ toast('Data berhasil diimpor ke Spreadsheet','ok'); route(); },{forceClear:true}); }catch(e){ toast('Berkas cadangan tidak valid','err'); } };
+  r.readAsText(f);
+}
+function resetAll(){ if(!confirm('Kosongkan seluruh data pembukuan di Spreadsheet? Berkas foto di Drive tetap ada dan harus dihapus manual bila perlu. Unduh cadangan JSON terlebih dahulu. Lanjutkan?')) return; S=defaultState(); normalizeState(); persistDone(()=>{ route(); toast('Data pembukuan dikosongkan','ok'); },{forceClear:true}); }
+
+/* ---------- Init: muat state dari Spreadsheet melalui Apps Script ---------- */
+buildSidebar();
+$('#btn-export-top').addEventListener('click',exportJSON);
+$('#view').innerHTML='<div class="loading-note">Memuat data dari Google Spreadsheet…</div>';
+boot();
+function boot(){
+  if(window.google&&google.script&&google.script.run){
+    google.script.run
+      .withSuccessHandler(d=>{
+        d=d||defaultState();
+        const cached=readCache();
+        const localHas=!!(cached && dataSize(cached)>0);
+        /* Server mengembalikan state kosong sementara layar/perangkat ini
+           masih punya isi: pertahankan isi lokal, jangan ditimpa oleh Sheet
+           kosong (file salah / deployment belum versi terbaru), lalu kirim
+           ulang begitu tulisan diizinkan. */
+        if(localHas && dataSize(d)===0){
+          /* JANGAN menulis isi lokal ke file kosong yang terbaca server:
+             bisa salah file (deployment belum versi baru). Data di layar
+             dipertahankan, tulisan ditahan sampai server terbaca benar. */
+          S=cached; dirty=true;
+          serverReady=false; loadedFromServer=false;
+          normalizeState();
+          serverBanner('Server terbaca kosong, sedangkan layar masih berisi data tersimpan. Data di layar AMAN dan TIDAK ditulis ke file kosong. Perbaiki deployment: pastikan Code.gs terbaru (ID Spreadsheet tetap) terpasang, lalu Deploy → Manage deployments → New version, kemudian tekan "Coba muat ulang data".',true,'warn');
+          route(); fetchLinks(); loadStorageInfo();
+          setTimeout(bootFallback,1200);
+          return;
+        }
+        S=d; serverReady=true; loadedFromServer=true;
+        /* Server berhasil menjawab tetapi data kosong: pada perangkat ini
+           kemungkinan deployment belum memakai Code.gs terbaru / Execute as Me.
+           Tampilkan panduan, jangan biarkan layar kosong tanpa keterangan. */
+        if(dataSize(d)===0){
+          serverBanner('Server membaca basis data kosong di perangkat ini. Periksa deployment: Code.gs terbaru (ID Spreadsheet tetap) terpasang, Execute as = User deploying (Me), Who has access = Anyone, lalu terbitkan New version. Data lama tetap aman di Spreadsheet; jangan mengisi ulang sebelum banner ini hilang.',true,'warn');
+          setTimeout(bootFallback,1200);
+        } else { serverBanner(null); }
+        /* Data dari Sheets adalah sumber kebenaran; buang cadangan lokal lama
+           agar tidak dipulihkan menimpa data server yang lebih baru. */
+        try{ localStorage.removeItem('REKAPREVIT_CACHE'); }catch(e){}
+        const migrated=normalizeState(); if(migrated) persist();
+        /* Kirim ulang isi lokal yang belum sempat terkirim sebelum koneksi pulih. */
+        if(dirty && !stateBlank(S)) persist();
+        route(); fetchLinks(); loadStorageInfo();
+      })
+      .withFailureHandler(err=>{
+        const cached=readCache();
+        if(cached && dataSize(cached)>0){ S=cached; dirty=true; }
+        serverReady=false; loadedFromServer=false; normalizeState(); route();
+        serverBanner('Gagal memuat data dari Spreadsheet ('+((err&&err.message)||err)+'). '
+          +(cached&&dataSize(cached)>0
+            ?'Isi terakhir dari cadangan lokal perangkat ini tampil di layar dan aman; jangan ditutup, perbaiki lalu tekan "Coba muat ulang data". '
+            :'Data lama TIDAK ditimpa selama banner ini tampil. ')
+          +'Periksa: (1) Deployment Execute as User deploying/Me (bukan User accessing) pada akun Google pemilik data; '
+          +'(2) Deploy > Manage deployments > Edit > New version setelah pembaruan kode, lalu buka ulang URL deployment; (3) jalankan doGet di editor Apps Script dan setujui izin Spreadsheet + Drive sekali lagi; '
+          +'(4) pengelola telah mengisi ID Spreadsheet tetap pada Code.gs (FIXED_SPREADSHEET_ID) lalu menerbitkan New version; pulihkan data lama lewat ekspor/impor JSON pada menu Pengaturan. '
+          +'(5) Dibuka dari akun Google/perangkat lain: pada deployment set Who has access = "Anyone" (anonymous) dan Execute as = "User deploying (Me)". Pengunjung tidak perlu login; baca-tulis dijalankan server atas nama pemilik data, bukan akun pengunjung.',true,
+          (cached&&dataSize(cached)>0)?'warn':'error');
+        /* Coba diagnostik: bila data server ternyata ada, banner akan
+           ditutup otomatis dan cadangan lokal diselaraskan. */
+        loadStorageInfo();
+        /* Cadangan baca publik agar data tetap terlihat meski server gagal. */
+        bootFallback();
+      })
+      .loadState();
+  } else {
+    const cached=readCache();
+    if(cached && dataSize(cached)>0){ S=cached; dirty=true; }
+    serverReady=false; loadedFromServer=false; normalizeState(); route();
+    serverBanner('Layanan server (google.script.run) tidak tersedia pada halaman ini, sehingga data tidak dapat dibaca/ditulis ke Spreadsheet. Buka aplikasi lewat URL Web App deployment (https://script.google.com/macros/s/…/exec); jangan membuka file HTML lokal atau halaman editor. Akun Google pengunjung tidak masalah tanpa login, asal deployment memakai Anyone (anonymous) + Execute as Me.'
+      +(cached&&dataSize(cached)>0?' Isi terakhir dari cadangan lokal perangkat ini tampil di layar; buka lewat URL …/exec agar tersimpan ke Sheets.':''),true,
+      (cached&&dataSize(cached)>0)?'warn':'error');
+    bootFallback();
+  }
+}
+/* Kirim perubahan terakhir saat aplikasi ditutup / tab disembunyikan di HP.
+   Hanya bila data benar-benar termuat dari server dan tidak kosong — flush
+   state kosong dilarang keras agar tidak menimpa Sheet lama. */
+function saveCacheNow(){ try{ if(!stateBlank(S)) localStorage.setItem('REKAPREVIT_CACHE', JSON.stringify(S)); }catch(e){} }
+function flushNow(){
+  /* Selalu simpan salinan lokal saat tab disembunyikan/ditutup di HP,
+     agar isi yang belum sempat terkirim tidak hilang. */
+  saveCacheNow();
+  if(!loadedFromServer || !serverReady || !(window.google&&google.script&&google.script.run)) return;
+  if(stateBlank(S)) return;
+  try { google.script.run.withFailureHandler(()=>{}).saveState(S); } catch(e){}
+}
+window.addEventListener('beforeunload', flushNow);
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') flushNow(); });
+function fetchLinks(){
+  if(!(window.google&&google.script&&google.script.run)) return;
+  google.script.run
+    .withSuccessHandler(l=>{ S._links=l; if(currentId()==='pengaturan') route(); })
+    .withFailureHandler(()=>{})
+    .getLinks();
+}
+function loadStorageInfo(){
+  if(!(window.google&&google.script&&google.script.run)) return;
+  google.script.run
+    .withSuccessHandler(r=>{
+      S._info=r||null;
+      const el=$('#server-info'); if(!el) return;
+      if(!r||r.ok===false){ el.innerHTML='<span class="tag r">Diagnostik server gagal dimuat: '+esc((r&&r.message)||'')+'</span>'; return; }
+      const c=r.counts||{};
+      /* Baris data nyata (tab Dokumen berisi baris cetak bawaan, tidak dihitung).
+         Bila server sudah berisi data nyata, banner peringatan ditutup dan
+         cadangan lokal diselaraskan ke data Sheets. */
+      const realRows=(c.Transaksi||0)+(c.RAB||0)+(c.Pengadaan||0)+(c.Pajak||0)+(c.Foto||0)+(c.Progres||0);
+      if(r.ok && realRows>0){
+        serverReady=true; loadedFromServer=true; serverBanner(null);
+        /* Layar kosong walau server berisi: tarik ulang data dari Sheets. */
+        if(dataSize(S)===0 || dirty){ dirty=false; refreshFromServer(false); }
+      }
+      const isExpected=!!r.ssId && r.ssId===EXPECTED_SS_ID;
+      let badge=r.fixed?' <span class="tag g">basis data tetap — dikunci di server</span>':(r.bound===false?' <span class="tag">ditemukan otomatis di Drive</span>':'');
+      badge+=isExpected?'':' <span class="tag r">ID aktif ≠ basis data tetap</span>';
+      badge+=(r.version===APP_VERSION)
+        ?' <span class="tag g">kode server '+esc(APP_VERSION)+'</span>'
+        :' <span class="tag r">kode server lama ('+esc(r.version||'tanpa-penanda')+') — Code.gs terbaru belum terbit New version</span>';
+      el.innerHTML='Basis data aktif: <b>'+esc(r.ssId||'—')+'</b>'+badge
+        +'<br>Total baris terbaca: <b>'+(r.totalRows||0)+'</b> — Sekolah '+(c.Meta||0)
+        +' · Transaksi '+(c.Transaksi||0)+' · Foto '+(c.Foto||0)
+        +' · RAB '+(c.RAB||0)+' · Pengadaan '+(c.Pengadaan||0)
+        +' · Pajak '+(c.Pajak||0)+' · Berkas '+(c.Dokumen||0)+'.'
+        +'<div class="small muted" style="margin-top:6px">Semua perangkat memakai basis data ini tanpa menempel link/ID. Cocokkan ID di atas dengan Spreadsheet tetap <b>1KKSbiDmRCo4kDKchEAeio3PFmG6DDGcl7HCicz2gWpM</b>; bila berbeda, Code.gs terbaru belum terpasang di deployment aktif. Bila total baris 0 padahal data ada: pastikan Execute as Me, terbitkan New version, lalu muat ulang. Pulihkan data lama lewat ekspor/impor JSON pada kartu Cadangan di bawah.</div>';
+    })
+    .withFailureHandler(()=>{})
+    .storageInfo();
+}
+
+/* Cek independen ke Spreadsheet publik (gviz) tanpa melewati google.script.run.
+   Tujuannya: saat aplikasi tampak kosong, pengelola langsung tahu apakah
+   data di Sheets masih ada. Bila baris ditemukan tetapi layar kosong,
+   kerusakan ada pada deployment (kode belum terbit / Execute as / akses),
+   bukan pada data pembukuan. */
+let publicRows=null;
+async function publicCheck(){
+  const el=$('#public-info');
+  if(el) el.innerHTML='Memeriksa Spreadsheet publik langsung…';
+  let st=null;
+  try{ st=await loadPublicSheets(); }catch(e){ st=null; }
+  if(!st){ if(el) el.innerHTML='<span class="tag r">Gagal membaca Spreadsheet publik.</span> Periksa koneksi internet dan pastikan Spreadsheet dibagikan “siapa saja yang punya tautan — dapat melihat”.'; return; }
+  publicRows=st;
+  const c={Transaksi:st.tx.length,RAB:st.rab.length,Pengadaan:st.procurement.length,Pajak:st.tax.length,Foto:st.photos.length,Progres:st.progress.length,P2SP:st.p2sp.length};
+  const total=Object.keys(c).reduce((a,k)=>a+c[k],0);
+  if(el){
+    el.innerHTML=(total>0
+      ?'<span class="tag g">Spreadsheet publik berisi data</span> — Transaksi '+c.Transaksi
+        +' · RAB '+c.RAB+' · Pengadaan '+c.Pengadaan+' · Pajak '+c.Pajak+' · Foto '+c.Foto
+        +' · Progres '+c.Progres+' · P2SP '+c.P2SP
+        +'<br><b>Data di Google Sheets MASIH ADA ('+total+' baris catatan). Bila aplikasi tampak kosong, perbaiki deployment; jangan mengisi ulang dari awal.</b>'
+      :'<span class="tag r">0 baris data terbaca dari Spreadsheet publik.</span> Pastikan membuka file Spreadsheet ID <b>1KKSbiDmRCo4kDKchEAeio3PFmG6DDGcl7HCicz2gWpM</b> dan bagikan tautan lihat.');
+  }
+}
+
+/* Tarik data terbaru dari Spreadsheet agar beberapa perangkat memakai
+   data yang sama dari basis data. Tidak jalan saat ada catatan yang
+   belum tersimpan atau formulir sedang terbuka, agar tidak menimpa isi
+   yang sedang dicatat di perangkat ini. */
+function refreshFromServer(manual){
+  if(!(window.google&&google.script&&google.script.run)){
+    if(manual){ fallbackTried=false; toast('Menyegarkan data dari cadangan Sheets…',''); bootFallback(); }
+    return;
+  }
+  if(!serverReady){ if(manual){ fallbackTried=false; toast('Menyegarkan data dari cadangan Sheets…',''); } bootFallback(); return; }
+  if(dirty){ if(manual) toast('Ada catatan yang belum tersimpan ke server; isi lokal dipertahankan.','err'); return; }
+  const ae=document.activeElement;
+  if(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && (ae.value||'').length){ if(manual) toast('Selesaikan isian yang sedang diketik dulu.','err'); return; }
+  if($('#modal-root').classList.contains('open')){ if(manual) toast('Tutup formulir yang terbuka dulu sebelum memuat ulang','err'); return; }
+  const savedUI={uiBook:S.uiBook,uiMonth:S.uiMonth};
+  const localSize=dataSize(S);
+  google.script.run
+    .withSuccessHandler(d=>{
+      if(!d) return;
+      /* Jangan menimpa isi lokal bila server masih kosong (mis. simpanan
+         pertama belum berhasil ditulis); pertahankan data di layar. */
+      if(localSize>0 && dataSize(d)===0){ if(manual) toast('Server masih kosong; isi di layar tidak ditimpa. Pastikan data tersimpan sebelum menutup.','err'); return; }
+      S=d; normalizeState();
+      if(dataSize(d)>0){ try{ localStorage.removeItem('REKAPREVIT_CACHE'); }catch(e){} }
+      S.uiBook=savedUI.uiBook; S.uiMonth=savedUI.uiMonth;
+      serverReady=true; loadedFromServer=true; serverBanner(null);
+      route(); fetchLinks(); loadStorageInfo();
+      if(manual) toast('Data dimuat ulang dari basis data','ok');
+    })
+    .withFailureHandler(err=>{ if(manual) toast('Gagal memuat ulang: '+((err&&err.message)||err),'err'); })
+    .loadState();
+}
+/* Saat halaman kembali tampil (pindah tab/aplikasi di HP) dan berkala
+   setiap 2 menit, tarik data terbaru selama perangkat ini tidak sedang
+   mengisi catatan dan isi lokal sudah aman tersimpan. */
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') refreshFromServer(false); });
+setInterval(()=>refreshFromServer(false), 120000);
+</script>
+</body>
+</html>
