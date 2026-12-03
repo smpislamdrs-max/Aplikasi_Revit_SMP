@@ -160,9 +160,15 @@ table.tbl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}
   header.topbar{padding:10px 14px;gap:8px}
   header.topbar h1{font-size:15px}
 }
+
+#login-gate{position:fixed;inset:0;z-index:9999;display:none;place-items:center;padding:20px;background:rgba(8,35,30,.94)}
+#login-gate .login-card{width:min(420px,100%);background:#fff;border-radius:16px;padding:26px;box-shadow:0 18px 60px rgba(0,0,0,.28)}
+#login-gate h2{margin:0 0 6px;color:#0b5147}#login-gate p{color:#5b706a;font-size:13px}#login-gate input{width:100%;padding:12px;border:1px solid #cbd8d2;border-radius:9px;font:inherit;margin:8px 0 12px}#login-error{color:#b42318;min-height:20px;font-size:12px}
+
 </style>
 </head>
 <body>
+<div id="login-gate"><div class="login-card"><h2>RekapRevit SMP</h2><p>Masukkan password bersama untuk mengakses data sekolah.</p><form id="login-form"><label for="app-password">Password aplikasi</label><input id="app-password" type="password" autocomplete="current-password" required><button class="btn p" id="login-submit" type="submit" style="width:100%;justify-content:center">Masuk</button><div id="login-error" role="alert"></div></form></div></div>
 <div class="app">
   <aside id="sidebar"></aside>
   <div class="wrap">
@@ -253,7 +259,7 @@ const FOLDER_LABEL='RekapRevit SMP TA 2026 - Arsip';
 const EXPECTED_SS_ID='1KKSbiDmRCo4kDKchEAeio3PFmG6DDGcl7HCicz2gWpM';
 /* Harus sama dengan APP_VERSION di Code.gs. Dipakai mendeteksi deployment
    yang masih menyajikan kode lama (tanpa terbit New version). */
-const APP_VERSION='2026.12.03-1';
+const APP_VERSION='2026.12.03-2';
 
 /* ---------- State (sinkron otomatis ke Google Sheets & Drive via Apps Script) ---------- */
 function defaultState(){
@@ -442,18 +448,7 @@ async function loadPublicSheets(){
   return st;
 }
 let fallbackTried=false;
-async function bootFallback(){
-  if(fallbackTried) return; fallbackTried=true;
-  let st=null;
-  try{ st=await loadPublicSheets(); }catch(e){ st=null; }
-  if(!st||dataSize(st)===0) return;
-  S=st; normalizeState();
-  serverReady=false; loadedFromServer=false;
-  route(); fetchLinks();
-  const el=$('#server-info');
-  if(el) el.innerHTML='Mode baca cadangan dari Spreadsheet publik (server tulis belum aktif di perangkat ini); pengisian/ubah menunggu deployment normal.';
-  serverBanner('Mode baca cadangan: data ditampilkan langsung dari Spreadsheet publik, tetapi perubahan belum tersimpan selama layanan server Apps Script belum normal. Perbaiki deployment (Execute as Me + Anyone + New version), lalu tekan "Muat ulang".',true,'warn');
-}
+async function bootFallback(){ toast('Mode cadangan publik dinonaktifkan demi menjaga kerahasiaan data. Periksa koneksi backend lalu login kembali.','err'); }
 /* true hanya setelah loadState sukses mengisi data dari Spreadsheet */
 let loadedFromServer=false;
 /* Kirim seluruh state ke Spreadsheet (fire-and-forget; Sheet jadi sumber data).
@@ -469,8 +464,8 @@ function persist(){
     return false;
   }
   if(stateBlank(S)){ dirty=false; return false; }
-  google.script.run
-    .withSuccessHandler(r=>{ if(r&&r.ok===false){ dirty=true; if(r.reason==='blank-state-rejected') toast('Penulisan kosong ditolak server demi melindungi data lama.','err'); } else dirty=false; })
+  secureRun_()
+    .withSuccessHandler(r=>{ if(r&&r.ok===false){ dirty=true; toast((r.message)||'Server menolak penyimpanan.','err'); } else { dirty=false; if(r&&r.revision!=null) S._revision=r.revision; } })
     .withFailureHandler(err=>{ dirty=true; toast('Gagal menyimpan ke Spreadsheet: '+((err&&err.message)||err),'err'); })
     .saveState(S);
   return true;
@@ -485,13 +480,39 @@ function persistDone(cb, opts){
   if(!window.google||!google.script||!google.script.run){ serverBanner('Layanan server tidak tersedia; operasi tidak dapat disimpan.',false,'error'); if(cb)cb(); return; }
   if(!serverReady){ serverBanner('Basis data belum siap; isi di layar dipertahankan, muat ulang setelah deployment normal.',false,'warn'); if(cb)cb(); return; }
   dirty=true;
-  google.script.run
-    .withSuccessHandler(r=>{ if(r&&r.ok===false){ dirty=true; toast('Server menolak penulisan: '+((r&&r.message)||''),'err'); } else dirty=false; if(cb)cb(); })
+  secureRun_()
+    .withSuccessHandler(r=>{ if(r&&r.ok===false){ dirty=true; toast('Server menolak penulisan: '+((r&&r.message)||''),'err'); } else { dirty=false; if(r&&r.revision!=null) S._revision=r.revision; } if(cb)cb(); })
     .withFailureHandler(err=>{ dirty=true; toast('Gagal menyimpan: '+((err&&err.message)||err),'err'); if(cb)cb(); })
     .saveState(S, opts||{});
 }
 
 /* ---------- Helpers ---------- */
+let AUTH_TOKEN = '';
+function secureRun_(){
+  const wrap = runner => new Proxy(runner, { get(target, prop){
+    const value = target[prop];
+    if(typeof value !== 'function') return value;
+    if(prop === 'withSuccessHandler' || prop === 'withFailureHandler' || prop === 'withUserObject')
+      return (...args) => wrap(value.apply(target,args));
+    return (...args) => value.apply(target,[...args, AUTH_TOKEN]);
+  }});
+  return wrap(google.script.run);
+}
+function initLogin(){
+  const gate=$('#login-gate'); gate.style.display='grid';
+  $('#login-form').addEventListener('submit',e=>{
+    e.preventDefault(); const btn=$('#login-submit'), err=$('#login-error');
+    btn.disabled=true; btn.textContent='Memeriksa…'; err.textContent='';
+    google.script.run.withSuccessHandler(r=>{
+      btn.disabled=false; btn.textContent='Masuk';
+      if(!r||!r.ok){err.textContent=(r&&r.message)||'Login gagal.'; return;}
+      AUTH_TOKEN=r.token;
+      gate.style.display='none'; boot();
+    }).withFailureHandler(ex=>{btn.disabled=false;btn.textContent='Masuk';err.textContent=(ex&&ex.message)||'Tidak dapat menghubungi server.';})
+      .login($('#app-password').value);
+  });
+}
+
 const $=s=>document.querySelector(s);
 const uid=()=> 'id'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const fmt=n=> (Math.round((n||0)*100)/100).toLocaleString('id-ID');
@@ -1034,17 +1055,17 @@ function txForm(id, defAcc){
         if(!(window.google&&google.script&&google.script.run)){ toast('Layanan server tidak tersedia di halaman ini; buka lewat URL Deploy Apps Script','err'); commit(); return false; }
         toast('Mengunggah foto nota/kwitansi ke Drive…','');
         compressImage(file,dataUrl=>{
-          google.script.run
+          secureRun_()
             .withSuccessHandler(res=>{
               if(!res||res.ok===false){ toast('Gagal mengunggah foto bukti: '+((res&&res.message)||'kesalahan server — cek otorisasi Drive'),'err'); commit(); return; }
-              if(id&&t.buktiFileId) google.script.run.deleteFileById(t.buktiFileId);
+              if(id&&t.buktiFileId) secureRun_().deleteFileById(t.buktiFileId);
               commit({buktiFileId:res.fileId,buktiFileName:res.fileName,buktiFileUrl:res.fileUrl,buktiThumb:res.thumbUrl});
             })
             .withFailureHandler(err=>{ toast('Gagal mengunggah foto bukti: '+((err&&err.message)||err)+' — data teks tetap disimpan','err'); commit(); })
             .uploadImage({dataUrl:dataUrl,name:file.name,kind:'bukti'});
         });
       } else if(id&&delAttach&&t.buktiFileId){
-        if(window.google&&google.script&&google.script.run) google.script.run.deleteFileById(t.buktiFileId);
+        if(window.google&&google.script&&google.script.run) secureRun_().deleteFileById(t.buktiFileId);
         commit({buktiFileId:'',buktiFileName:'',buktiFileUrl:'',buktiThumb:''});
       } else commit();
       return false;
@@ -1065,7 +1086,7 @@ function delTx(id){
   const label=t?('"'+(t.desc||t.noBukti||'transaksi')+'" ('+fmt(t.amount)+')'):'transaksi';
   const msg=peers.length?('Hapus mutasi berpasangan ini beserta pasangannya ('+fmt(t.amount)+')? Saldo Buku Bank dan BPKT ikut menyesuaikan; total BKU tidak terpengaruh.'):('Hapus '+label+'? Saldo BKU, Buku Bank, dan BPKT ikut menyesuaikan.');
   if(!confirm(msg)) return;
-  [t,...peers].forEach(x=>{ if(x&&x.buktiFileId&&window.google&&google.script&&google.script.run) google.script.run.deleteFileById(x.buktiFileId); });
+  [t,...peers].forEach(x=>{ if(x&&x.buktiFileId&&window.google&&google.script&&google.script.run) secureRun_().deleteFileById(x.buktiFileId); });
   const drop=new Set([id,...peers.map(x=>x.id)]);
   S.tx=S.tx.filter(x=>!drop.has(x.id)); save(); toast(peers.length?'Transaksi mutasi berpasangan dihapus':'Transaksi dihapus dari pembukuan','ok'); route();
 }
@@ -1333,7 +1354,7 @@ function photoForm(){
       closeModal();
       compressImage(file,dataUrl=>{
         toast('Mengunggah foto ke Drive…','');
-        google.script.run
+        secureRun_()
           .withSuccessHandler(res=>{
             if(!res||res.ok===false){ toast('Gagal mengunggah foto: '+((res&&res.message)||'kesalahan server — cek otorisasi Drive'),'err'); return; }
             S.photos.push({id:uid(),phase:fd.get('phase'),week:String(fd.get('week')||''),date:String(fd.get('date')||'').slice(0,10),title:String(fd.get('title')||'').trim()||file.name,note:String(fd.get('note')||'').trim(),fileId:res.fileId,fileName:res.fileName,fileUrl:res.fileUrl,thumbUrl:res.thumbUrl});
@@ -1353,7 +1374,7 @@ function compressImage(file,cb){
   img.onerror=()=>{ URL.revokeObjectURL(url); toast('Gagal membaca gambar: gunakan berkas JPG/PNG (foto HEIC dari iPhone tidak didukung)','err'); };
   img.src=url;
 }
-function delPhoto(id){ if(!confirm('Hapus foto ini? Berkas gambar di Google Drive ikut dihapus.') ) return; const ph=S.photos.find(x=>x.id===id); if(ph&&ph.fileId&&window.google&&google.script&&google.script.run) google.script.run.deleteFileById(ph.fileId); S.photos=S.photos.filter(x=>x.id!==id); save(); route(); }
+function delPhoto(id){ if(!confirm('Hapus foto ini? Berkas gambar di Google Drive ikut dihapus.') ) return; const ph=S.photos.find(x=>x.id===id); if(ph&&ph.fileId&&window.google&&google.script&&google.script.run) secureRun_().deleteFileById(ph.fileId); S.photos=S.photos.filter(x=>x.id!==id); save(); route(); }
 
 /* ================= BIND: DASHBOARD CHARTS ================= */
 function axisFmt(v){ if(v>=1e6) return (v/1e6).toFixed(0)+' jt'; if(v>=1e3) return (v/1e3).toFixed(0)+' rb'; return '0'; }
@@ -1453,15 +1474,15 @@ register('pengaturan','Pengaturan','Cadangan data, pemulihan, dan ringkasan kete
 function viewPengaturan(){
   let h='<div class="grid g2">';
   h+='<div class="card"><h2>Penyimpanan server (otomatis, tanpa ID manual)</h2>'+
-    '<p class="small muted">Data pembukuan otomatis tersimpan di Google Spreadsheet; foto kegiatan dan foto nota/kwitansi otomatis tersimpan di Google Drive. <b>Tidak ada penempelan link/ID Spreadsheet</b>: basis data ditetapkan di server aplikasi, lalu dibuka otomatis setiap aplikasi dibuka — di HP, laptop, maupun tablet. Data tidak disimpan di browser, sehingga semua perangkat membaca basis data yang sama dan perubahan antar-perangkat saling memperbarui.</p>'+
+    '<p class="small muted">Data pembukuan otomatis tersimpan di Google Spreadsheet; foto kegiatan dan foto nota/kwitansi otomatis tersimpan di Google Drive. <b>Tidak ada penempelan link/ID Spreadsheet</b>: basis data ditetapkan di server aplikasi, lalu dibuka otomatis setiap aplikasi dibuka — di HP, laptop, maupun tablet. Google Spreadsheet menjadi sumber data bersama; browser hanya menyimpan cache sementara untuk pemulihan jika koneksi terputus. Semua perangkat membaca basis data yang sama.</p>'+
     '<div style="display:flex;gap:10px;flex-wrap:wrap" id="server-links">'+
     (S._links&&S._links.spreadsheetUrl?'<a class="btn s" target="_blank" href="'+esc(S._links.spreadsheetUrl)+'">Buka Spreadsheet data</a>':'<span class="btn s" style="opacity:.6">Spreadsheet dimuat…</span>')+
     (S._links&&S._links.folderUrl?'<a class="btn s" target="_blank" href="'+esc(S._links.folderUrl)+'">Buka folder Drive (foto & bukti)</a>':'')+
     '</div>'+
-    '<div style="margin-top:10px"><button class="btn s" onclick="publicCheck()">Cek data Spreadsheet langsung (tanpa server)</button></div>'+
+    '<div style="margin-top:10px"><button class="btn s" onclick="publicCheck()">Periksa status akses Spreadsheet</button></div>'+
     '<div id="server-info" class="small muted" style="margin-top:10px">Memeriksa basis data aktif…</div>'+
     '<div id="public-info" class="small muted" style="margin-top:8px"></div>'+
-    '<div class="small muted" style="margin-top:10px">Satu proyek Apps Script memakai satu Spreadsheet dan satu folder Drive. Pemulihan file lama cukup lewat ekspor/impor JSON pada kartu cadangan di bawah; tidak ada kolom tempel link/ID di tampilan pengguna. Tombol cek langsung membaca Spreadsheet publik tanpa Apps Script: bila tombol ini menemukan baris sedangkan aplikasi kosong, data aman dan penyebabnya pengaturan/deployment.</div></div>';
+    '<div class="small muted" style="margin-top:10px">Satu proyek Apps Script memakai satu Spreadsheet dan satu folder Drive. Pemulihan file lama cukup lewat ekspor/impor JSON pada kartu cadangan di bawah; tidak ada kolom tempel link/ID di tampilan pengguna. Spreadsheet tidak dibuka untuk publik. Pemeriksaan jumlah data dilakukan melalui backend setelah pengguna berhasil login.</div></div>';
   h+='<div class="card"><h2>Cadangan & pemulihan data (JSON)</h2>'+
     '<p class="small muted">Spreadsheet & Drive menjadi sumber utama. Ekspor JSON secara berkala (mis. tiap akhir bulan) sebagai cadangan, lalu simpan bersama berkas kertas.</p>'+
     '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn p" onclick="exportJSON()">Ekspor cadangan (JSON)</button><button class="btn" onclick="$(\'file-import\').click()">Impor cadangan</button><input type="file" id="file-import" accept="application/json" style="display:none" onchange="importJSON(event)"><button class="btn d" onclick="resetAll()">Kosongkan data pembukuan</button></div>'+
@@ -1500,11 +1521,11 @@ function resetAll(){ if(!confirm('Kosongkan seluruh data pembukuan di Spreadshee
 /* ---------- Init: muat state dari Spreadsheet melalui Apps Script ---------- */
 buildSidebar();
 $('#btn-export-top').addEventListener('click',exportJSON);
-$('#view').innerHTML='<div class="loading-note">Memuat data dari Google Spreadsheet…</div>';
-boot();
+$('#view').innerHTML='<div class="loading-note">Menunggu login…</div>';
+initLogin();
 function boot(){
   if(window.google&&google.script&&google.script.run){
-    google.script.run
+    secureRun_()
       .withSuccessHandler(d=>{
         d=d||defaultState();
         const cached=readCache();
@@ -1530,7 +1551,7 @@ function boot(){
            kemungkinan deployment belum memakai Code.gs terbaru / Execute as Me.
            Tampilkan panduan, jangan biarkan layar kosong tanpa keterangan. */
         if(dataSize(d)===0){
-          serverBanner('Server membaca basis data kosong di perangkat ini. Periksa deployment: Code.gs terbaru (ID Spreadsheet tetap) terpasang, Execute as = User deploying (Me), Who has access = Anyone, lalu terbitkan New version. Data lama tetap aman di Spreadsheet; jangan mengisi ulang sebelum banner ini hilang.',true,'warn');
+          serverBanner('Server membaca basis data kosong di perangkat ini. Periksa deployment: Code.gs terbaru (ID Spreadsheet tetap) terpasang, Execute as = User deploying (Me), akses Web App dibatasi dengan password bersama, lalu terbitkan New version. Data lama tetap aman di Spreadsheet; jangan mengisi ulang sebelum banner ini hilang.',true,'warn');
           setTimeout(bootFallback,1200);
         } else { serverBanner(null); }
         /* Data dari Sheets adalah sumber kebenaran; buang cadangan lokal lama
@@ -1581,20 +1602,20 @@ function flushNow(){
   saveCacheNow();
   if(!loadedFromServer || !serverReady || !(window.google&&google.script&&google.script.run)) return;
   if(stateBlank(S)) return;
-  try { google.script.run.withFailureHandler(()=>{}).saveState(S); } catch(e){}
+  try { secureRun_().withFailureHandler(()=>{}).saveState(S); } catch(e){}
 }
 window.addEventListener('beforeunload', flushNow);
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') flushNow(); });
 function fetchLinks(){
   if(!(window.google&&google.script&&google.script.run)) return;
-  google.script.run
+  secureRun_()
     .withSuccessHandler(l=>{ S._links=l; if(currentId()==='pengaturan') route(); })
     .withFailureHandler(()=>{})
     .getLinks();
 }
 function loadStorageInfo(){
   if(!(window.google&&google.script&&google.script.run)) return;
-  google.script.run
+  secureRun_()
     .withSuccessHandler(r=>{
       S._info=r||null;
       const el=$('#server-info'); if(!el) return;
@@ -1632,24 +1653,7 @@ function loadStorageInfo(){
    kerusakan ada pada deployment (kode belum terbit / Execute as / akses),
    bukan pada data pembukuan. */
 let publicRows=null;
-async function publicCheck(){
-  const el=$('#public-info');
-  if(el) el.innerHTML='Memeriksa Spreadsheet publik langsung…';
-  let st=null;
-  try{ st=await loadPublicSheets(); }catch(e){ st=null; }
-  if(!st){ if(el) el.innerHTML='<span class="tag r">Gagal membaca Spreadsheet publik.</span> Periksa koneksi internet dan pastikan Spreadsheet dibagikan “siapa saja yang punya tautan — dapat melihat”.'; return; }
-  publicRows=st;
-  const c={Transaksi:st.tx.length,RAB:st.rab.length,Pengadaan:st.procurement.length,Pajak:st.tax.length,Foto:st.photos.length,Progres:st.progress.length,P2SP:st.p2sp.length};
-  const total=Object.keys(c).reduce((a,k)=>a+c[k],0);
-  if(el){
-    el.innerHTML=(total>0
-      ?'<span class="tag g">Spreadsheet publik berisi data</span> — Transaksi '+c.Transaksi
-        +' · RAB '+c.RAB+' · Pengadaan '+c.Pengadaan+' · Pajak '+c.Pajak+' · Foto '+c.Foto
-        +' · Progres '+c.Progres+' · P2SP '+c.P2SP
-        +'<br><b>Data di Google Sheets MASIH ADA ('+total+' baris catatan). Bila aplikasi tampak kosong, perbaiki deployment; jangan mengisi ulang dari awal.</b>'
-      :'<span class="tag r">0 baris data terbaca dari Spreadsheet publik.</span> Pastikan membuka file Spreadsheet ID <b>1KKSbiDmRCo4kDKchEAeio3PFmG6DDGcl7HCicz2gWpM</b> dan bagikan tautan lihat.');
-  }
-}
+async function publicCheck(){ const el=$('#public-info'); if(el) el.innerHTML='Akses Spreadsheet tidak dibuka secara publik. Status data diperiksa melalui backend setelah login.'; }
 
 /* Tarik data terbaru dari Spreadsheet agar beberapa perangkat memakai
    data yang sama dari basis data. Tidak jalan saat ada catatan yang
@@ -1667,7 +1671,7 @@ function refreshFromServer(manual){
   if($('#modal-root').classList.contains('open')){ if(manual) toast('Tutup formulir yang terbuka dulu sebelum memuat ulang','err'); return; }
   const savedUI={uiBook:S.uiBook,uiMonth:S.uiMonth};
   const localSize=dataSize(S);
-  google.script.run
+  secureRun_()
     .withSuccessHandler(d=>{
       if(!d) return;
       /* Jangan menimpa isi lokal bila server masih kosong (mis. simpanan
